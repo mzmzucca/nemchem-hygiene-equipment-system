@@ -1,7 +1,7 @@
 // Shared types for the Hygiene Management System
 
 export type ViewKey =
-  | "dashboard" | "inspections" | "agenda" | "reports" | "notifications"
+  | "dashboard" | "inspections" | "equipment" | "agenda" | "reports" | "notifications"
   | "messages" | "map" | "team" | "activity" | "alerts" | "capa" | "defects"
   | "users" | "locations" | "templates" | "standards" | "audit" | "settings"
 

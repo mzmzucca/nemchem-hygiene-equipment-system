@@ -13,6 +13,8 @@ export type Role = "ADMIN" | "CEO" | "SUPERVISOR" | "INSPECTOR"
 export type Capability =
   // Dashboard
   | "dashboard:view"
+  // Equipment & Inventory
+  | "equipment:view" | "equipment:manage"
   // Inspections
   | "inspections:view" | "inspections:create" | "inspections:assign"
   | "inspections:accept" | "inspections:decline" | "inspections:start"
@@ -50,7 +52,7 @@ export type Capability =
 
 export const PERMISSIONS: Record<Role, Capability[]> = {
   ADMIN: [
-    "dashboard:view",
+    "dashboard:view", "equipment:view", "equipment:manage",
     "inspections:view", "inspections:create", "inspections:assign", "inspections:accept",
     "inspections:decline", "inspections:start", "inspections:complete", "inspections:saveDraft",
     "inspections:submit", "inspections:approve", "inspections:return", "inspections:close",
@@ -67,7 +69,7 @@ export const PERMISSIONS: Record<Role, Capability[]> = {
     "audit:view", "settings:manage", "team:view", "map:view", "roles:view",
   ],
   CEO: [
-    "dashboard:view",
+    "dashboard:view", "equipment:view",
     "inspections:view", "inspections:approve", "inspections:return", "inspections:close",
     "templates:view", "categories:view",
     "capa:view", "capa:close",
@@ -80,7 +82,7 @@ export const PERMISSIONS: Record<Role, Capability[]> = {
     "audit:view", "roles:view",
   ],
   SUPERVISOR: [
-    "dashboard:view",
+    "dashboard:view", "equipment:view", "equipment:manage",
     "inspections:view", "inspections:create", "inspections:assign", "inspections:accept",
     "inspections:decline", "inspections:start", "inspections:complete", "inspections:saveDraft",
     "inspections:submit", "inspections:approve", "inspections:return", "inspections:close",
@@ -96,7 +98,7 @@ export const PERMISSIONS: Record<Role, Capability[]> = {
     "audit:view", "team:view", "map:view",
   ],
   INSPECTOR: [
-    "dashboard:view",
+    "dashboard:view", "equipment:view",
     "inspections:view", "inspections:create", "inspections:accept", "inspections:decline",
     "inspections:start", "inspections:complete", "inspections:saveDraft", "inspections:submit",
     "inspections:delete",
@@ -110,21 +112,21 @@ export const PERMISSIONS: Record<Role, Capability[]> = {
  */
 export const NAV_ACCESS: Record<Role, string[]> = {
   ADMIN: [
-    "dashboard", "inspections", "agenda", "reports", "notifications", "messages",
+    "dashboard", "equipment", "inspections", "agenda", "reports", "notifications", "messages",
     "map", "team", "activity", "alerts", "capa", "defects",
     "users", "locations", "templates", "standards", "audit", "settings",
   ],
   CEO: [
-    "dashboard", "inspections", "reports", "notifications", "messages",
+    "dashboard", "equipment", "inspections", "reports", "notifications", "messages",
     "activity", "alerts", "capa", "audit",
   ],
   SUPERVISOR: [
-    "dashboard", "inspections", "agenda", "reports", "notifications", "messages",
+    "dashboard", "equipment", "inspections", "agenda", "reports", "notifications", "messages",
     "map", "team", "activity", "alerts", "capa", "defects",
     "locations", "standards", "audit",
   ],
   INSPECTOR: [
-    "dashboard", "inspections", "notifications", "messages", "capa",
+    "dashboard", "equipment", "inspections", "notifications", "messages", "capa",
   ],
 }
 
@@ -171,6 +173,13 @@ export const CAPABILITY_GROUPS: { group: string; capabilities: { key: Capability
     group: "Dashboard",
     capabilities: [
       { key: "dashboard:view", label: "View Dashboard", description: "Role-specific dashboard with KPIs" },
+    ],
+  },
+  {
+    group: "Equipment & Inventory",
+    capabilities: [
+      { key: "equipment:view", label: "View Equipment", description: "Browse dispensers, consumables and installed equipment" },
+      { key: "equipment:manage", label: "Manage Equipment", description: "Install, update or remove equipment at locations" },
     ],
   },
   {

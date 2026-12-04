@@ -5,7 +5,7 @@ import { useTheme } from "next-themes"
 import {
   LayoutDashboard, ClipboardCheck, CalendarDays, BarChart3, Bell,
   Mail, MapPin, Users2, Activity, AlertTriangle, ShieldCheck, Wrench,
-  Users, MapPinned, FileSpreadsheet, Settings2, ScrollText, Cog,
+  Users, MapPinned, FileSpreadsheet, Settings2, ScrollText, Cog, Boxes,
   Menu, X, Sun, Moon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -19,6 +19,7 @@ import { usePermissions } from "@/hooks/use-permissions"
 const NAV_ITEMS: { key: ViewKey; label: string; icon: typeof LayoutDashboard; group: string }[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Overview" },
   { key: "inspections", label: "Hygiene Inspections", icon: ClipboardCheck, group: "Core" },
+  { key: "equipment", label: "Equipment & Inventory", icon: Boxes, group: "Core" },
   { key: "agenda", label: "Agenda / Schedule", icon: CalendarDays, group: "Core" },
   { key: "capa", label: "CAPA Management", icon: Wrench, group: "Core" },
   { key: "defects", label: "Defects / Non-compliance", icon: AlertTriangle, group: "Core" },

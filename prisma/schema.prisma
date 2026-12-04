@@ -57,6 +57,8 @@ model Location {
   capas          CAPA[]
   defects        Defect[]
   alerts         Alert[]
+  equipment      InstalledEquipment[]
+  consumption    MonthlyConsumption[]
 }
 
 // ============================================================
@@ -351,4 +353,99 @@ model SystemSetting {
   key       String   @unique
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// ============================================================
+// DISPENSER CATALOG — standardized equipment types (D01-D27)
+// ============================================================
+model Dispenser {
+  id              String   @id @default(cuid())
+  code            String   @unique // D01, D02, ... D27
+  name            String
+  category        String   // Aromatizador, Sabonete, Sanitário, Secagem, etc.
+  activationType  String   // Automático, Manual, Sensor, Elétrico, Spray, etc.
+  createdAt       DateTime @default(now())
+
+  consumables     DispenserConsumable[]
+  installations   InstalledEquipment[]
+}
+
+// ============================================================
+// CONSUMABLE CATALOG — standardized refill/supply types (C01-C19)
+// ============================================================
+model Consumable {
+  id              String   @id @default(cuid())
+  code            String   @unique // C01, C02, ... C19
+  name            String
+  category        String   // Aromatizador, Sabonete, Papel, Toalhas, etc.
+  createdAt       DateTime @default(now())
+
+  dispensers      DispenserConsumable[]
+  consumption     MonthlyConsumption[]
+}
+
+// ============================================================
+// DISPENSER-CONSUMABLE COMPATIBILITY MATRIX
+// Which consumables work with which dispensers
+// ============================================================
+model DispenserConsumable {
+  id            String   @id @default(cuid())
+  dispenserId   String
+  consumableId  String
+
+  dispenser     Dispenser  @relation(fields: [dispenserId], references: [id], onDelete: Cascade)
+  consumable    Consumable @relation(fields: [consumableId], references: [id], onDelete: Cascade)
+
+  @@unique([dispenserId, consumableId])
+}
+
+// ============================================================
+// INSTALLED EQUIPMENT — field instances at customer locations
+// ============================================================
+model InstalledEquipment {
+  id            String    @id @default(cuid())
+  dispenserId   String
+  locationId    String
+  quantity      Int       @default(1)
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  dispenser     Dispenser @relation(fields: [dispenserId], references: [id])
+  location      Location  @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  consumption   MonthlyConsumption[]
+
+  @@index([locationId])
+}
+
+// ============================================================
+// MONTHLY CONSUMPTION — Jan-Dez tracking per location/equipment
+// ============================================================
+model MonthlyConsumption {
+  id              String   @id @default(cuid())
+  installedEquipmentId String
+  consumableId    String?
+  locationId      String?
+  year            Int      @default(2025)
+  jan             Int      @default(0)
+  feb             Int      @default(0)
+  mar             Int      @default(0)
+  apr             Int      @default(0)
+  may             Int      @default(0)
+  jun             Int      @default(0)
+  jul             Int      @default(0)
+  aug             Int      @default(0)
+  sep             Int      @default(0)
+  oct             Int      @default(0)
+  nov             Int      @default(0)
+  dec             Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  installedEquipment InstalledEquipment? @relation(fields: [installedEquipmentId], references: [id], onDelete: Cascade)
+  consumable         Consumable?         @relation(fields: [consumableId], references: [id])
+  location           Location?           @relation(fields: [locationId], references: [id])
+
+  @@index([locationId, year])
 }
