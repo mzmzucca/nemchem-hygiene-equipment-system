@@ -1,18 +1,15 @@
 /**
  * Import real operational data from the two Excel files:
  * 1. Support Tables — master catalog (27 dispensers, 19 consumables, compatibility matrix)
- * 2. Customer Inventory — 53 customers with installed equipment and consumption tracking
+ * 2. Customer Inventory — 52 customers, 274 equipment lines, 1182 installed units
+ *    (embedded in ./real-data.ts, generated from the spreadsheet)
  *
  * This script ALSO runs the base hygiene seed (users, categories, templates, inspections)
  * so the database is fully populated in one step.
  */
 import { db } from "../src/lib/db"
 import { hashPassword } from "../src/lib/password"
-import openpyxl from "openpyxl" // Not available — use Python-compatible approach
-
-// We'll use a JSON intermediate since openpyxl isn't a JS library.
-// The Excel data has been pre-extracted to JSON by the analysis step.
-// This script reads that JSON and populates the database.
+import { REAL_CUSTOMERS } from "./real-data"
 
 import { readFileSync } from "fs"
 import { join } from "path"
@@ -223,6 +220,8 @@ async function main() {
     { name: "ProMedical", code: "LOC-049", city: "Maputo", lat: -25.9415, lng: 32.6065, type: "HOSPITAL" },
     { name: "Grindrod Matola", code: "LOC-050", city: "Matola", lat: -25.9405, lng: 32.6075, type: "OFFICE" },
     { name: "Grindrod Maputo", code: "LOC-051", city: "Maputo", lat: -25.9395, lng: 32.6085, type: "OFFICE" },
+    // "Outra" = catch-all block in the spreadsheet (small unspecified clients)
+    { name: "Outra", code: "LOC-052", city: "Maputo", lat: -25.9385, lng: 32.6095, type: "OTHER" },
   ]
 
   const locationIds: Record<string, string> = {} // name → db id
@@ -275,53 +274,97 @@ async function main() {
     "dispensador toalhas de mão eco": "D25",
     "ticra dispensador toalhas de mão": "D26",
     "dispensador jumbo papel": "D27", "dispensador jumbo rolo": "D27",
-    "multifold dispenser": "D25", "multifold dispenser eco": "D25", "dispensador multifold eco": "D25", "ticra dispensador multifold": "D25", "dispensador multifold metallic": "D25",
+    "multifold dispenser": "D25", "multifold dispenser eco": "D25", "dispensador multifold eco": "D25",
+    "multifold dispenser metallic": "D26", "dispensador multifold metallic": "D26", "ticra dispensador multifold": "D26",
     "antibacterial dispenser": "D03",
     "auto janitor dispensador": "D03",
+    "auto sanitizer": "D03",
+    "microburst dispenser 3000": "D01",
+    "microburst 3000 (2 tampas broken)": "D01",
+    "ticra sopa dispenser manual": "D04",
+    "soap dispenser automatic": "D05", "soap dispenser auto 1100ml": "D05", "soap dispenser auto 500ml": "D05",
+    "ticra saboneteira automática": "D05",
+    "foam soap dispenser 1100ml": "D09",
+    "soap dispenser manual 500ml": "D04",
+    "body wash dispenser": "D08",
+    "hand dryier de mão (1.8w)": "D11",
+    "secador de mãos (2.5w)": "D11",
+    "wall bin large": "D14",
     "bin pedal plastic (10l)": "D14",
-    "wall bin": "D14", "wall bin large": "D14", "wall bin small": "D14",
   }
 
-  // Equipment data extracted from Excel (customer → dispenser name → quantity)
-  // This is a representative subset — the full data would be imported via the Excel parser
-  const equipmentImports = [
-    { customer: "TV Miramar", items: [["Microburst 3000", 36], ["Armist dispensador", 24], ["TR2 branco", 3], ["TR2 Inox", 1], ["Auto Sanitizer Dispenser", 26], ["Deca Roll dispensador eco", 15], ["Secador de mão (2,3W)", 12]] },
-    { customer: "PETROGÁS", items: [["Microburst 3000", 8], ["Armist dispensador", 1], ["Auto Sanitizer Dispenser", 5], ["Deca Roll dispensador eco", 3], ["She Bin", 2], ["Secador de mão (2,3W)", 2]] },
-    { customer: "Garden Grill", items: [["Deca Roll Dispenser Eco", 3], ["Soap dispenser Automatic", 3], ["Multifold Dispenser", 2], ["She Bin", 3]] },
-    { customer: "Mitra Energy", items: [["Deca roll Dispenser", 2], ["Soap Dispenser Manual 1400ml", 3], ["Soap Dispenser Automatic", 1], ["Multifold dispenser Eco", 3]] },
-    { customer: "Hotel Terminus", items: [["Microburst 3000", 12], ["Airmist Dispenser", 8], ["Auto Sanitizer Dispenser", 6], ["Ticra Saboneiteira Automático", 5], ["Secador de Mãos", 4], ["She Bin", 3], ["Deca Roll Dispensador Eco", 6]] },
-    { customer: "Gapi", items: [["Microburst 3000", 15], ["Auto Sanitizer Dispenser", 10], ["Ticra Saboneiteira Manual", 8], ["Deca Roll dispensador eco", 12], ["Secador de mão (2,3W)", 5], ["TR2 branco", 5]] },
-    { customer: "Joaquim Chaves 24", items: [["Microburst 3000", 6], ["Ticra Saboneiteira Automático", 4], ["Deca Roll dispensador eco", 5], ["Secador de Mãos", 3], ["She Bin", 2], ["Multifold dispenser", 4], ["Auto Sanitizer Dispenser", 5]] },
-    { customer: "Sagres Marisqueira", items: [["Microburst 3000", 8], ["Ticra Saboneiteira Manual", 6], ["Auto Sanitizer Dispenser", 5], ["Deca Roll dispensador eco", 4], ["Secador de Mãos", 3], ["She Bin", 2], ["Multifold dispenser Eco", 7]] },
-    { customer: "Hollard", items: [["Microburst 3000", 10], ["Auto Sanitizer Dispenser", 8], ["Ticra Saboneiteira Automático", 5], ["Deca Roll dispensador eco", 4], ["Secador de mão (2,3W)", 3], ["She Bin", 4]] },
-    { customer: "Vip Jat", items: [["Microburst 3000", 8], ["Ticra Saboneiteira Manual", 6], ["Auto Sanitizer Dispenser", 5], ["Deca Roll dispensador eco", 7], ["Secador de Mãos", 4], ["Multifold dispenser", 5], ["She Bin", 3], ["TR2 branco", 2]] },
-    { customer: "British Council", items: [["Microburst 3000", 6], ["Auto Sanitizer Dispenser", 4], ["Ticra Saboneiteira Automático", 3], ["Deca Roll dispensador eco", 5], ["Secador de Mãos", 2], ["Multifold dispenser Eco", 3]] },
-    { customer: "Intertek", items: [["Microburst 3000", 5], ["Auto Sanitizer Dispenser", 4], ["Ticra Saboneiteira Manual", 3], ["Deca Roll dispensador eco", 3], ["Secador de mão (2,3W)", 2]] },
-    { customer: "Urbano", items: [["Microburst 3000", 6], ["Ticra Saboneiteira Automático", 4], ["Auto Sanitizer Dispenser", 3], ["Deca Roll dispensador eco", 5], ["Secador de Mãos", 3], ["Multifold dispenser", 4], ["She Bin", 2]] },
-    { customer: "Mr DJ", items: [["Microburst 3000", 5], ["Ticra Saboneiteira Manual", 4], ["Auto Sanitizer Dispenser", 3], ["Deca Roll dispensador eco", 4], ["Secador de Mãos", 3], ["She Bin", 2], ["Multifold dispenser", 4]] },
-    { customer: "Crystal Smile", items: [["Microburst 3000", 4], ["Auto Sanitizer Dispenser", 3], ["Ticra Saboneiteira Automático", 3], ["Deca Roll dispensador eco", 3], ["She Bin", 2]] },
-  ]
+  // Fallback matcher for field-name variants not present in nameToCode.
+  function matchCode(raw: string): string | null {
+    const n = raw.toLowerCase().trim()
+    if (nameToCode[n]) return nameToCode[n]
+    if (n.includes("microburst")) return "D01"
+    if (n.includes("armist") || n.includes("airmist")) return "D02"
+    if (n.includes("sanitizer") || n.includes("antibacterial") || n.includes("janitor")) return "D03"
+    if ((n.includes("soap") || n.includes("sabon")) && n.includes("manual")) return "D04"
+    if ((n.includes("soap") || n.includes("sabon")) && n.includes("auto")) return "D05"
+    if (n.includes("soap") || n.includes("sabon")) return "D04"
+    if (n.includes("electr") || n.includes("breeze") || n.includes("regal")) return "D06"
+    if (n.includes("spray")) return "D07"
+    if (n.includes("dispensador manual") || n.includes("body wash")) return "D08"
+    if (n.includes("foam")) return "D09"
+    if (n.includes("clean seat")) return "D10"
+    if (n.includes("secador") || n.includes("dryier") || n.includes("dryer")) {
+      if (n.includes("branco")) return "D12"
+      if (n.includes("plast")) return "D13"
+      return "D11"
+    }
+    if (n.includes("she bin") || n.includes("bin pedal") || n.includes("wall bin")) return "D14"
+    if (n.includes("sanitary")) return "D15"
+    if (n.includes("wipes")) return "D16"
+    if (n.includes("hygiene bag")) return "D17"
+    if (n.includes("tr2")) return n.includes("inox") || n.includes("stainless") ? "D19" : "D18"
+    if (n.includes("ticra") && n.includes("deca")) return "D20"
+    if (n.includes("deca")) return "D21"
+    if (n.includes("chaminé") || n.includes("chamine")) return "D22"
+    if (n.includes("autocorte") || n.includes("auto corte")) return n.includes("manual") ? "D24" : "D23"
+    if (n.includes("multifold")) return n.includes("ticra") || n.includes("metallic") ? "D26" : "D25"
+    if (n.includes("toalhas")) return n.includes("eco") ? "D25" : "D26"
+    if (n.includes("jumbo")) return "D27"
+    return null
+  }
+
+  // ===== INSTALLED EQUIPMENT — FULL REAL IMPORT (274 lines) =====
+  // Every spreadsheet line is imported: the raw field name is mapped to the
+  // standard catalogue (nameToCode + matchCode fallback) and preserved in
+  // notes so no field information is lost.
+  const locationByLower: Record<string, string> = {}
+  // Accent-insensitive so field spellings like "Cliníca" match "Clínica"
+  const strip = (s: string) => s.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  for (const [name, id] of Object.entries(locationIds)) locationByLower[strip(name)] = id
 
   let equipCount = 0
-  for (const imp of equipmentImports) {
-    const locId = locationIds[imp.customer]
-    if (!locId) continue
-    for (const [name, qty] of imp.items) {
-      const code = nameToCode[name.toLowerCase().trim()]
+  const unmapped: string[] = []
+  const missingCustomers: string[] = []
+  for (const cust of REAL_CUSTOMERS) {
+    const locId = locationByLower[strip(cust.name)]
+    if (!locId) {
+      missingCustomers.push(cust.name)
+      continue
+    }
+    for (const line of cust.lines) {
+      const code = matchCode(line.rawName)
       if (!code || !dispensers[code]) {
-        // Unknown dispenser type — skip for now (could log)
+        unmapped.push(`${cust.name}: ${line.rawName}`)
         continue
       }
       await db.installedEquipment.create({
         data: {
           dispenserId: dispensers[code],
           locationId: locId,
-          quantity: qty as number,
+          quantity: line.qty,
+          notes: `Excel: "${line.rawName}"`,
         },
       })
       equipCount++
     }
   }
+  if (missingCustomers.length) console.warn("   ⚠️ customers without location:", missingCustomers)
+  if (unmapped.length) console.warn("   ⚠️ unmapped equipment lines:", unmapped)
   console.log(`   Installed equipment records: ${equipCount}`)
 
   // ===== HYGIENE CATEGORIES (for inspections) =====

@@ -3,6 +3,7 @@
 import { AppShell } from "@/components/app-shell"
 import { useNav } from "@/lib/nav-store"
 import { DashboardModule } from "@/components/modules/dashboard"
+import { EquipmentModule } from "@/components/modules/equipment"
 import { InspectionsModule } from "@/components/modules/inspections"
 import { CapaModule } from "@/components/modules/capa"
 import { DefectsModule } from "@/components/modules/defects"
@@ -32,6 +33,7 @@ export default function AppHome() {
       <div className="flex-1 flex flex-col">
         <div className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">
           {view === "dashboard" && <DashboardModule />}
+          {view === "equipment" && <EquipmentModule />}
           {view === "inspections" && <InspectionsModule />}
           {view === "agenda" && <AgendaModule />}
           {view === "capa" && <CapaModule />}
