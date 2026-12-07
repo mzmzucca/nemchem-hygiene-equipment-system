@@ -44,15 +44,15 @@ async function main() {
 
   const pw = (s: string) => hashPassword(s)
 
-  // ===== USERS =====
-  const admin = await db.user.create({ data: { email: "admin@hygiene.co", name: "System Administrator", password: pw("admin123"), role: "ADMIN", phone: "+258 21 300 0001", active: true } })
+  // ===== USERS (real NemChem team) =====
+  // Administrators: Fernando Nicolao + Helder Maluane · CEO: Sérgio Zucca
+  // Supervisor (for now): Rafael · Inspector: Naldo
+  const admin = await db.user.create({ data: { email: "admin@hygiene.co", name: "Fernando Nicolao", password: pw("admin123"), role: "ADMIN", phone: "+258 21 300 0001", active: true } })
+  const helder = await db.user.create({ data: { email: "helder.maluane@hygiene.co", name: "Helder Maluane", password: pw("helder2026"), role: "ADMIN", phone: "+258 84 500 0000", active: true } })
   const ceo = await db.user.create({ data: { email: "sergio.zucca@nemchem.co", name: "Sérgio Zucca", password: pw("ceo123"), role: "CEO", phone: "+258 84 100 0000", active: true } })
-  const sup1 = await db.user.create({ data: { email: "supervisor@hygiene.co", name: "Carlos Mondlane", password: pw("super123"), role: "SUPERVISOR", phone: "+258 84 222 3333", active: true } })
-  const sup2 = await db.user.create({ data: { email: "ana@hygiene.co", name: "Ana Cossa", password: pw("super123"), role: "SUPERVISOR", phone: "+258 84 444 5555", active: true } })
-  const insp1 = await db.user.create({ data: { email: "joao@hygiene.co", name: "João Macamo", password: pw("insp123"), role: "INSPECTOR", phone: "+258 84 111 2222", active: true } })
-  const insp2 = await db.user.create({ data: { email: "paulo@hygiene.co", name: "Paulo Tembe", password: pw("insp123"), role: "INSPECTOR", phone: "+258 84 333 4444", active: true } })
-  const insp3 = await db.user.create({ data: { email: "lucia@hygiene.co", name: "Lúcia Sumbana", password: pw("insp123"), role: "INSPECTOR", phone: "+258 84 555 6666", active: true } })
-  const inspectors = [insp1, insp2, insp3]
+  const sup1 = await db.user.create({ data: { email: "supervisor@hygiene.co", name: "Rafael", password: pw("super123"), role: "SUPERVISOR", phone: "+258 84 222 3333", active: true } })
+  const insp1 = await db.user.create({ data: { email: "naldo@hygiene.co", name: "Naldo", password: pw("insp123"), role: "INSPECTOR", phone: "+258 84 111 2222", active: true } })
+  const inspectors = [insp1]
 
   // ===== DISPENSER CATALOG (27 types from support tables) =====
   const dispenserData = [
@@ -226,7 +226,7 @@ async function main() {
 
   const locationIds: Record<string, string> = {} // name → db id
   for (const loc of customerLocations) {
-    const sup = (customerLocations.indexOf(loc) % 2 === 0) ? sup1 : sup2
+    const sup = sup1
     const rec = await db.location.create({
       data: {
         name: loc.name,

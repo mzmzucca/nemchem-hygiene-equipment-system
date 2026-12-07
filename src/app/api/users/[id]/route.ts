@@ -1,5 +1,5 @@
 import { db } from "@/lib/db"
-import { ok, err } from "@/lib/api"
+import { ok, err, isDbWriteError, DB_WRITE_UNAVAILABLE } from "@/lib/api"
 import { requireAuthOrDemo, audit } from "@/lib/auth-guard"
 import { can } from "@/lib/permissions"
 import { hashPassword } from "@/lib/password"
@@ -74,28 +74,34 @@ export async function PUT(req: Request, { params }: RouteCtx) {
     return err(`Invalid role: ${role}`, 400)
   }
 
-  const updated = await db.user.update({
-    where: { id },
-    data: {
-      ...(name !== undefined ? { name: String(name) } : {}),
-      ...(email !== undefined ? { email: String(email).toLowerCase() } : {}),
-      ...(role !== undefined ? { role: String(role) } : {}),
-      ...(phone !== undefined ? { phone: (phone as string) || null } : {}),
-      ...(active !== undefined ? { active: Boolean(active) } : {}),
-      ...(avatar !== undefined ? { avatar: (avatar as string) || null } : {}),
-      ...(password ? { password: hashPassword(String(password)) } : {}),
-    },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      role: true,
-      phone: true,
-      active: true,
-      avatar: true,
-      updatedAt: true,
-    },
-  })
+  let updated
+  try {
+    updated = await db.user.update({
+      where: { id },
+      data: {
+        ...(name !== undefined ? { name: String(name) } : {}),
+        ...(email !== undefined ? { email: String(email).toLowerCase() } : {}),
+        ...(role !== undefined ? { role: String(role) } : {}),
+        ...(phone !== undefined ? { phone: (phone as string) || null } : {}),
+        ...(active !== undefined ? { active: Boolean(active) } : {}),
+        ...(avatar !== undefined ? { avatar: (avatar as string) || null } : {}),
+        ...(password ? { password: hashPassword(String(password)) } : {}),
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        phone: true,
+        active: true,
+        avatar: true,
+        updatedAt: true,
+      },
+    })
+  } catch (e) {
+    if (isDbWriteError(e)) return err(DB_WRITE_UNAVAILABLE, 503)
+    throw e
+  }
 
   await audit({
     userId: user.id,

@@ -77,14 +77,20 @@ Open **http://localhost:3000** in your browser.
 
 ---
 
-## Demo Accounts
+## Team Accounts
 
-| Email | Password | Role |
-|-------|----------|------|
-| `admin@hygiene.co` | `admin123` | Admin |
-| `sergio.zucca@nemchem.co` | `ceo123` | CEO |
-| `supervisor@hygiene.co` | `super123` | Supervisor |
-| `joao@hygiene.co` | `insp123` | Inspector |
+| Email | Password | Role | Name |
+|-------|----------|------|------|
+| `admin@hygiene.co` | `admin123` | Admin | Fernando Nicolao |
+| `helder.maluane@hygiene.co` | `helder2026` | Admin | Helder Maluane |
+| `sergio.zucca@nemchem.co` | `ceo123` | CEO | Sérgio Zucca |
+| `supervisor@hygiene.co` | `super123` | Supervisor | Rafael |
+| `naldo@hygiene.co` | `insp123` | Inspector | Naldo |
+
+> NOTE: production writes (edit/create users, etc.) require a managed database —
+> the Vercel serverless deployment mounts the bundled SQLite read-only, so write
+> endpoints return a clear 503 until a Postgres/Supabase `DATABASE_URL` is configured
+> (see `docs/supabase-schema.sql`).
 
 ---
 

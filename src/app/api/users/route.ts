@@ -1,5 +1,5 @@
 import { db } from "@/lib/db"
-import { ok, err } from "@/lib/api"
+import { ok, err, isDbWriteError, DB_WRITE_UNAVAILABLE } from "@/lib/api"
 import { requireAuthOrDemo, audit } from "@/lib/auth-guard"
 import { can } from "@/lib/permissions"
 import { hashPassword } from "@/lib/password"
@@ -70,25 +70,31 @@ export async function POST(req: Request) {
   const validRoles = ["ADMIN", "CEO", "SUPERVISOR", "INSPECTOR"]
   const finalRole = validRoles.includes(String(role)) ? String(role) : "INSPECTOR"
 
-  const created = await db.user.create({
-    data: {
-      email: String(email).toLowerCase(),
-      name: String(name),
-      password: hashPassword(String(password)),
-      role: finalRole,
-      phone: (phone as string) ?? null,
-      active: active !== false,
-    },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      role: true,
-      phone: true,
-      active: true,
-      createdAt: true,
-    },
-  })
+  let created
+  try {
+    created = await db.user.create({
+      data: {
+        email: String(email).toLowerCase(),
+        name: String(name),
+        password: hashPassword(String(password)),
+        role: finalRole,
+        phone: (phone as string) ?? null,
+        active: active !== false,
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        phone: true,
+        active: true,
+        createdAt: true,
+      },
+    })
+  } catch (e) {
+    if (isDbWriteError(e)) return err(DB_WRITE_UNAVAILABLE, 503)
+    throw e
+  }
 
   await audit({
     userId: user.id,
