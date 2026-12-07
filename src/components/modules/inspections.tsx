@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   ClipboardCheck, CheckCircle2, Clock, AlertTriangle, RefreshCw,
   ArrowLeft, Eye, Camera, MapPin, User as UserIcon, Calendar,
@@ -43,6 +43,12 @@ import {
 import { useNav } from "@/lib/nav-store"
 import { useApi, useCreate, apiPost, apiPut } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+
+// datetime-local input value in the user's timezone (auto "now" for scheduling)
+function toLocalInput(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
 import { useAppI18n } from "@/components/i18n/app-i18n"
 import { cn } from "@/lib/utils"
 
@@ -297,7 +303,7 @@ function CreateInspectionFormBody({ onDone, embedded }: { onDone: () => void; em
   const [templateId, setTemplateId] = useState("")
   const [locationId, setLocationId] = useState("")
   const [inspectorId, setInspectorId] = useState("NONE")
-  const [scheduledDate, setScheduledDate] = useState("")
+  const [scheduledDate, setScheduledDate] = useState(() => toLocalInput(new Date()))
 
   const { data: templates } = useApi<InspectionTemplate[]>(["templates", "list"], "/api/templates")
   const { data: locations } = useApi<Location[]>(["locations", "list"], "/api/locations")
@@ -709,6 +715,57 @@ function InspectionActions({
   const [assignInspectorId, setAssignInspectorId] = useState("")
   const [submitting, setSubmitting] = useState(false)
 
+  // Live GPS sharing: while the assigned inspector is working (ACCEPTED /
+  // IN_PROGRESS), the browser position streams to the API every ~15s so
+  // supervisors can follow the job in real time. Server rejects non-assigned
+  // users (403) — sharing stops silently in that case.
+  const watchIdRef = useRef<number | null>(null)
+  const lastSentRef = useRef(0)
+  const [locState, setLocState] = useState<{ sharing: boolean; lastAt: Date | null; error: string | null }>({
+    sharing: false,
+    lastAt: null,
+    error: null,
+  })
+
+  useEffect(() => {
+    const active = role === "INSPECTOR" && ["ACCEPTED", "IN_PROGRESS"].includes(status)
+    const geo = typeof navigator !== "undefined" ? navigator.geolocation : null
+    if (!active || !geo) {
+      if (watchIdRef.current !== null && geo) geo.clearWatch(watchIdRef.current)
+      watchIdRef.current = null
+      setLocState((s) => (s.sharing ? { ...s, sharing: false } : s))
+      return
+    }
+    const send = (pos: GeolocationPosition) => {
+      const now = Date.now()
+      if (now - lastSentRef.current < 15000) return
+      lastSentRef.current = now
+      fetch(`/api/inspections/${inspection.id}/location`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      })
+        .then((r) => {
+          if (r.status === 403) {
+            if (watchIdRef.current !== null) geo.clearWatch(watchIdRef.current)
+            watchIdRef.current = null
+            setLocState((s) => ({ ...s, sharing: false }))
+            return
+          }
+          if (r.ok) setLocState((s) => ({ ...s, sharing: true, lastAt: new Date(), error: null }))
+        })
+        .catch(() => {})
+    }
+    const onError = () => setLocState({ sharing: false, lastAt: null, error: "Permissão de localização negada" })
+    geo.getCurrentPosition(send, onError)
+    watchIdRef.current = geo.watchPosition(send, onError, { enableHighAccuracy: true, maximumAge: 15000 })
+    setLocState((s) => ({ ...s, sharing: true, error: null }))
+    return () => {
+      if (watchIdRef.current !== null) geo.clearWatch(watchIdRef.current)
+      watchIdRef.current = null
+    }
+  }, [status, role, inspection.id])
+
   const { data: users } = useApi<User[]>(["users", "list"], "/api/users")
   const inspectors = (users ?? []).filter((u) => u.role === "INSPECTOR" && u.active)
 
@@ -727,6 +784,31 @@ function InspectionActions({
 
   const status = inspection.status
   const buttons: React.ReactNode[] = []
+
+  // Live-location chip (PT literals: not part of the i18n dictionary)
+  if (locState.sharing || inspection.lastLocationAt) {
+    const last = locState.lastAt ?? (inspection.lastLocationAt ? new Date(inspection.lastLocationAt) : null)
+    const coords =
+      inspection.lastLat != null && inspection.lastLng != null
+        ? ` (${inspection.lastLat.toFixed(5)}, ${inspection.lastLng.toFixed(5)})`
+        : ""
+    buttons.push(
+      <span
+        key="live-loc"
+        className="inline-flex items-center gap-1.5 self-center rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground"
+      >
+        {locState.sharing ? (
+          <>
+            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+            Localização em tempo real activa{last ? ` · última ${last.toLocaleTimeString("pt-PT")}` : ""}
+            {coords}
+          </>
+        ) : (
+          <>Última localização do inspector{last ? `: ${last.toLocaleTimeString("pt-PT")}` : ""}{coords}</>
+        )}
+      </span>,
+    )
+  }
 
   if (status === "PENDING" && can("inspections:assign")) {
     buttons.push(

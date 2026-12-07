@@ -1,5 +1,5 @@
 import { db } from "@/lib/db"
-import { ok, err } from "@/lib/api"
+import { ok, err, isDbWriteError, DB_WRITE_UNAVAILABLE } from "@/lib/api"
 import { requireAuthOrDemo, audit } from "@/lib/auth-guard"
 import { can } from "@/lib/permissions"
 
@@ -73,64 +73,69 @@ export async function POST(req: Request) {
     return err("Missing required fields: templateId, locationId, title, scheduledDate", 400)
   }
 
-  const inspection = await db.inspection.create({
-    data: {
-      templateId,
-      locationId,
-      createdById: user.id,
-      inspectorId: inspectorId || null,
-      title,
-      scheduledDate: new Date(scheduledDate),
-      status: inspectorId ? "ASSIGNED" : "PENDING",
-    },
-    include: {
-      location: true,
-      template: { include: { items: true } },
-    },
-  })
-
-  // Initialize InspectionItem rows for each template item
-  if (inspection.template.items.length) {
-    await db.inspectionItem.createMany({
-      data: inspection.template.items.map((it) => ({
-        inspectionId: inspection.id,
-        templateItemId: it.id,
-      })),
-    })
-  }
-
-  // Initial history record
-  await db.inspectionHistory.create({
-    data: {
-      inspectionId: inspection.id,
-      fromStatus: null,
-      toStatus: inspection.status,
-      userId: user.id,
-      comments: "Inspection created",
-    },
-  })
-
-  // If assigned, send notification to inspector
-  if (inspectorId) {
-    await db.notification.create({
+  try {
+    const inspection = await db.inspection.create({
       data: {
-        userId: inspectorId,
-        type: "INSPECTION_ASSIGNED",
-        title: "New inspection assigned",
-        message: `You have been assigned: ${title}`,
-        relatedId: inspection.id,
+        templateId,
+        locationId,
+        createdById: user.id,
+        inspectorId: inspectorId || null,
+        title,
+        scheduledDate: new Date(scheduledDate),
+        status: inspectorId ? "ASSIGNED" : "PENDING",
+      },
+      include: {
+        location: true,
+        template: { include: { items: true } },
       },
     })
+
+    // Initialize InspectionItem rows for each template item
+    if (inspection.template.items.length) {
+      await db.inspectionItem.createMany({
+        data: inspection.template.items.map((it) => ({
+          inspectionId: inspection.id,
+          templateItemId: it.id,
+        })),
+      })
+    }
+
+    // Initial history record
+    await db.inspectionHistory.create({
+      data: {
+        inspectionId: inspection.id,
+        fromStatus: null,
+        toStatus: inspection.status,
+        userId: user.id,
+        comments: "Inspection created",
+      },
+    })
+
+    // If assigned, send notification to inspector
+    if (inspectorId) {
+      await db.notification.create({
+        data: {
+          userId: inspectorId,
+          type: "INSPECTION_ASSIGNED",
+          title: "New inspection assigned",
+          message: `You have been assigned: ${title}`,
+          relatedId: inspection.id,
+        },
+      })
+    }
+
+    await audit({
+      userId: user.id,
+      userRole: user.role,
+      action: "CREATE",
+      entityType: "Inspection",
+      entityId: inspection.id,
+      after: { title, templateId, locationId, inspectorId, scheduledDate },
+    })
+
+    return ok(inspection, 201)
+  } catch (e) {
+    if (isDbWriteError(e)) return err(DB_WRITE_UNAVAILABLE, 503)
+    throw e
   }
-
-  await audit({
-    userId: user.id,
-    userRole: user.role,
-    action: "CREATE",
-    entityType: "Inspection",
-    entityId: inspection.id,
-    after: { title, templateId, locationId, inspectorId, scheduledDate },
-  })
-
-  return ok(inspection, 201)
 }

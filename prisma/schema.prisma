@@ -125,6 +125,10 @@ model Inspection {
   declineReason    String?
   reviewComments   String?
   correctionNotes  String?
+  acceptedAt       DateTime?
+  lastLat          Float?
+  lastLng          Float?
+  lastLocationAt   DateTime?
   overallScore     Float?
   compliancePercent Float?
   createdAt        DateTime  @default(now())

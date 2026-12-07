@@ -14,7 +14,6 @@ import { LanguageToggle, useAppI18n } from "@/components/i18n/app-i18n"
 import type { ViewKey } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { LoginButton } from "@/components/login-button"
-import { RolesPermissionsButton } from "@/components/roles-permissions"
 import { usePermissions } from "@/hooks/use-permissions"
 
 const NAV_ITEMS: { key: ViewKey; label: string; icon: typeof LayoutDashboard; group: string }[] = [
@@ -63,15 +62,25 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Button>
           <span className="font-semibold">NemChem</span>
         </div>
-        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-          {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+        <div className="flex items-center gap-1">
+          <LanguageToggle />
+          <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+            {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </Button>
+        </div>
+      </header>
+
+      <header className="hidden lg:sticky top-0 z-40 flex items-center justify-end gap-2 border-b bg-background px-4 h-12">
+        <LanguageToggle />
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} title={t("Toggle theme")}>
+          {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
       </header>
 
       <div className="flex flex-1">
         <aside
           className={cn(
-            "fixed lg:sticky top-0 z-50 h-screen w-64 shrink-0 border-r bg-sidebar flex flex-col transition-transform lg:translate-x-0",
+            "fixed lg:sticky top-0 lg:top-12 z-50 h-screen lg:h-[calc(100vh-3rem)] w-64 shrink-0 border-r bg-sidebar flex flex-col transition-transform lg:translate-x-0",
             mobileOpen ? "translate-x-0" : "-translate-x-full"
           )}
         >
@@ -119,17 +128,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <div className="border-t p-3 space-y-2">
-            <RolesPermissionsButton />
-            <div className="flex items-center justify-between gap-2">
-              <LoginButton />
-              <div className="flex items-center gap-1.5 shrink-0">
-                <LanguageToggle />
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} title={t("Toggle theme")}>
-                  {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                </Button>
-              </div>
-            </div>
+          <div className="border-t p-3">
+            <LoginButton />
           </div>
         </aside>
 

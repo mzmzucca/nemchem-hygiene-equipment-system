@@ -1,5 +1,5 @@
 import { db } from "@/lib/db"
-import { ok, err } from "@/lib/api"
+import { ok, err, isDbWriteError, DB_WRITE_UNAVAILABLE } from "@/lib/api"
 import { requireAuthOrDemo, audit } from "@/lib/auth-guard"
 import { can } from "@/lib/permissions"
 import { Prisma } from "@prisma/client"
@@ -149,6 +149,9 @@ export async function PUT(req: Request, { params }: RouteCtx) {
     if (!body.inspectorId) return err("Inspector ID is required to assign", 400)
     update.inspector = { connect: { id: body.inspectorId } }
   }
+  if (targetStatus === "ACCEPTED") {
+    update.acceptedAt = new Date()
+  }
   if (targetStatus === "DECLINED") {
     update.declineReason = body.declineReason
   }
@@ -168,6 +171,7 @@ export async function PUT(req: Request, { params }: RouteCtx) {
   // Process items[] updates for SUBMIT or any state with items
   const itemsData = Array.isArray(body.items) ? body.items : []
 
+  try {
   await db.$transaction(async (tx) => {
     // Persist item responses before status flip (especially for SUBMIT)
     if (itemsData.length > 0) {
@@ -297,6 +301,11 @@ export async function PUT(req: Request, { params }: RouteCtx) {
       })
     }
   })
+
+  } catch (e) {
+    if (isDbWriteError(e)) return err(DB_WRITE_UNAVAILABLE, 503)
+    throw e
+  }
 
   const updated = await db.inspection.findUnique({ where: { id } })
 
