@@ -18,6 +18,7 @@ import {
 } from "@/components/shared"
 import { useApi } from "@/hooks/use-api"
 import { useNav } from "@/lib/nav-store"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import type { AuditLog } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -37,6 +38,7 @@ const ACTION_DOT: Record<string, string> = {
 
 export function ActivityModule() {
   const { goToInspection } = useNav()
+  const { t } = useAppI18n()
   const [action, setAction] = useState<string>("ALL")
   const [from, setFrom] = useState<string>("")
   const [to, setTo] = useState<string>("")
@@ -64,57 +66,57 @@ export function ActivityModule() {
     // Most active user
     const userCounts: Record<string, { name: string; count: number }> = {}
     for (const l of all) {
-      const name = (l as any).user?.name ?? "System"
+      const name = (l as any).user?.name ?? t("System")
       const id = l.userId ?? "system"
       if (!userCounts[id]) userCounts[id] = { name, count: 0 }
       userCounts[id].count += 1
     }
     const top = Object.values(userCounts).sort((a, b) => b.count - a.count)[0]
     return { today, thisWeek, top }
-  }, [logs])
+  }, [logs, t])
 
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Activity Timeline"
-        description="Live feed of system events — inspections, CAPAs, approvals and configuration changes"
+        title={t("Activity Timeline")}
+        description={t("Live feed of system events — inspections, CAPAs, approvals and configuration changes")}
         action={
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-            Refresh
+            {t("Refresh")}
           </Button>
         }
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3">
-        <KpiCard title="Actions Today" value={kpis.today} icon={Zap} accent="teal" />
-        <KpiCard title="This Week" value={kpis.thisWeek} icon={TrendingUp} accent="violet" />
-        <KpiCard title="Most Active" value={kpis.top?.name ?? "—"} icon={UserIcon} accent="amber" hint={kpis.top ? `${kpis.top.count} actions` : ""} />
+        <KpiCard title={t("Actions Today")} value={kpis.today} icon={Zap} accent="teal" />
+        <KpiCard title={t("This Week")} value={kpis.thisWeek} icon={TrendingUp} accent="violet" />
+        <KpiCard title={t("Most Active")} value={kpis.top?.name ?? "—"} icon={UserIcon} accent="amber" hint={kpis.top ? `${kpis.top.count} ${t("actions")}` : ""} />
       </div>
 
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row md:items-end gap-3">
             <div className="flex-1 min-w-0">
-              <Label className="text-xs text-muted-foreground">Action type</Label>
+              <Label className="text-xs text-muted-foreground">{t("Action type")}</Label>
               <Select value={action} onValueChange={setAction}>
-                <SelectTrigger className="mt-1"><SelectValue placeholder="All actions" /></SelectTrigger>
+                <SelectTrigger className="mt-1"><SelectValue placeholder={t("All actions")} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All actions</SelectItem>
-                  {ACTIONS.map((a) => <SelectItem key={a} value={a}>{a.replace(/_/g, " ")}</SelectItem>)}
+                  <SelectItem value="ALL">{t("All actions")}</SelectItem>
+                  {ACTIONS.map((a) => <SelectItem key={a} value={a}>{t(a.replace(/_/g, " "))}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="flex-1 min-w-0">
-              <Label className="text-xs text-muted-foreground">From date</Label>
+              <Label className="text-xs text-muted-foreground">{t("From date")}</Label>
               <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1" />
             </div>
             <div className="flex-1 min-w-0">
-              <Label className="text-xs text-muted-foreground">To date</Label>
+              <Label className="text-xs text-muted-foreground">{t("To date")}</Label>
               <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1" />
             </div>
             <Button variant="outline" size="sm" onClick={() => { setAction("ALL"); setFrom(""); setTo("") }}>
-              <Filter className="h-4 w-4 mr-2" /> Clear
+              <Filter className="h-4 w-4 mr-2" /> {t("Clear")}
             </Button>
           </div>
         </CardContent>
@@ -127,7 +129,7 @@ export function ActivityModule() {
               {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-12" />)}
             </div>
           ) : !logs || logs.length === 0 ? (
-            <EmptyState title="No activity" description="No audit entries match the current filters." icon={ActivityIcon} />
+            <EmptyState title={t("No activity")} description={t("No audit entries match the current filters.")} icon={ActivityIcon} />
           ) : (
             <div className="max-h-[60vh] overflow-y-auto p-4">
               <div className="relative">
@@ -137,7 +139,7 @@ export function ActivityModule() {
                 <div className="space-y-4">
                   {logs.map((l) => {
                     const dot = ACTION_DOT[l.action] ?? "bg-zinc-400"
-                    const userName = (l as any).user?.name ?? "System"
+                    const userName = (l as any).user?.name ?? t("System")
                     const initials = userName.slice(0, 2).toUpperCase()
                     return (
                       <div key={l.id} className="relative flex gap-4 pl-0">
@@ -157,21 +159,21 @@ export function ActivityModule() {
                               </AvatarFallback>
                             </Avatar>
                             <span className="text-sm font-medium">{userName}</span>
-                            {l.userRole && <StatusBadge status={l.userRole} />}
+                            {l.userRole && <StatusBadge status={l.userRole} label={t(l.userRole)} />}
                             <span className="text-xs text-muted-foreground flex items-center gap-1">
                               <Clock className="h-3 w-3" />
                               {fmtDateTime(l.createdAt)}
                             </span>
                           </div>
                           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-                            <span className="text-muted-foreground">performed</span>
+                            <span className="text-muted-foreground">{t("performed")}</span>
                             <span className={cn(
                               "inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium",
                               "bg-muted",
                             )}>
-                              {l.action.replace(/_/g, " ")}
+                              {t(l.action.replace(/_/g, " "))}
                             </span>
-                            <span className="text-muted-foreground">on</span>
+                            <span className="text-muted-foreground">{t("on")}</span>
                             <span className="font-medium">{l.entityType}</span>
                             {l.reason && (
                               <>
@@ -187,11 +189,11 @@ export function ActivityModule() {
                                 className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-teal-600 hover:underline"
                               >
                                 <ChevronRight className="h-3 w-3" />
-                                View inspection
+                                {t("View inspection")}
                               </button>
                             ) : (
                               <div className="mt-1.5 text-xs font-mono text-muted-foreground">
-                                ID: {l.entityId.slice(-12)}
+                                {t("ID:")} {l.entityId.slice(-12)}
                               </div>
                             )
                           )}
@@ -208,7 +210,7 @@ export function ActivityModule() {
 
       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
         <History className="h-3.5 w-3.5" />
-        Showing the most recent {logs?.length ?? 0} audit entries.
+        {t("Showing the most recent")} {logs?.length ?? 0} {t("audit entries.")}
       </p>
     </div>
   )

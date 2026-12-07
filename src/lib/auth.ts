@@ -2,6 +2,7 @@ import type { NextAuthOptions } from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { db } from "@/lib/db"
 import { verifyPassword } from "@/lib/password"
+import { loginRateLimit, loginRateLimitReset } from "@/lib/rate-limit"
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -13,8 +14,11 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null
+        // Throttle online password guessing: max 8 attempts / 15 min per email.
+        const key = credentials.email.toLowerCase()
+        if (!loginRateLimit(key)) return null
         const user = await db.user.findUnique({
-          where: { email: credentials.email.toLowerCase() },
+          where: { email: key },
         })
         if (!user || !user.active) return null
 
@@ -22,6 +26,7 @@ export const authOptions: NextAuthOptions = {
         const valid = verifyPassword(credentials.password, user.password) ||
           user.password === credentials.password
         if (!valid) return null
+        loginRateLimitReset(key)
 
         // Return as a plain record — NextAuth v4's internal User type
         // conflicts with an `id` getter, so we cast to any.

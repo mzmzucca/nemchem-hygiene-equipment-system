@@ -29,6 +29,7 @@ import type { InspectionTemplate, TemplateItem, HygieneCategory } from "@/lib/ty
 import { useNav } from "@/lib/nav-store"
 import { useApi, useCreate, apiPut } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { cn } from "@/lib/utils"
 
 const SCORING_METHODS: Record<string, string> = {
@@ -49,6 +50,7 @@ export function TemplatesModule() {
 
 function TemplatesList() {
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const { goToTemplate } = useNav()
   const [search, setSearch] = useState("")
   const [createOpen, setCreateOpen] = useState(false)
@@ -81,18 +83,18 @@ function TemplatesList() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Inspection Templates"
-        description="Reusable checklist templates — define questions, scoring methods and category weights"
+        title={t("Inspection Templates")}
+        description={t("Reusable checklist templates — define questions, scoring methods and category weights")}
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-              Refresh
+              {t("Refresh")}
             </Button>
             {can("templates:manage") && (
               <Button size="sm" onClick={() => setCreateOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
-                Create Template
+                {t("Create Template")}
               </Button>
             )}
           </div>
@@ -100,17 +102,17 @@ function TemplatesList() {
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-        <KpiCard title="Templates" value={kpis.total} icon={FileSpreadsheet} accent="teal" />
-        <KpiCard title="Active" value={kpis.active} icon={CheckCircle2} accent="emerald" />
-        <KpiCard title="Total Items" value={kpis.items} icon={ListChecks} accent="violet" />
-        <KpiCard title="Inspections" value={kpis.inspections} icon={ClipboardList} accent="orange" />
+        <KpiCard title={t("Templates")} value={kpis.total} icon={FileSpreadsheet} accent="teal" />
+        <KpiCard title={t("Active")} value={kpis.active} icon={CheckCircle2} accent="emerald" />
+        <KpiCard title={t("Total Items")} value={kpis.items} icon={ListChecks} accent="violet" />
+        <KpiCard title={t("Inspections")} value={kpis.inspections} icon={ClipboardList} accent="orange" />
       </div>
 
       <Card>
         <CardContent className="p-4">
-          <Label className="text-xs text-muted-foreground">Search</Label>
+          <Label className="text-xs text-muted-foreground">{t("Search")}</Label>
           <Input
-            placeholder="Template name or description…"
+            placeholder={t("Template name or description…")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="mt-1 max-w-md"
@@ -128,44 +130,44 @@ function TemplatesList() {
         <Card>
           <CardContent className="p-12">
             <EmptyState
-              title="No templates found"
-              description="Create your first inspection template to begin."
+              title={t("No templates found")}
+              description={t("Create your first inspection template to begin.")}
               icon={CircleDashed}
             />
           </CardContent>
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((t) => {
-            const itemCount = t._count?.items ?? t.items?.length ?? 0
-            const inspCount = t._count?.inspections ?? 0
+          {filtered.map((tpl) => {
+            const itemCount = tpl._count?.items ?? tpl.items?.length ?? 0
+            const inspCount = tpl._count?.inspections ?? 0
             return (
               <Card
-                key={t.id}
+                key={tpl.id}
                 className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition-all"
-                onClick={() => goToTemplate(t.id)}
+                onClick={() => goToTemplate(tpl.id)}
               >
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-100 text-teal-600 dark:bg-teal-900/40 dark:text-teal-300">
                       <FileSpreadsheet className="h-5 w-5" />
                     </div>
-                    <StatusBadge status={t.isActive ? "ACTIVE" : "INACTIVE"} />
+                    <StatusBadge status={tpl.isActive ? "ACTIVE" : "INACTIVE"} label={t(tpl.isActive ? "Active" : "Inactive")} />
                   </div>
-                  <h3 className="font-semibold text-sm leading-tight line-clamp-2">{t.name}</h3>
-                  {t.description && (
-                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{t.description}</p>
+                  <h3 className="font-semibold text-sm leading-tight line-clamp-2">{tpl.name}</h3>
+                  {tpl.description && (
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{tpl.description}</p>
                   )}
                   <Separator className="my-3" />
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-3">
                       <span className="inline-flex items-center gap-1 text-muted-foreground">
                         <ListChecks className="h-3.5 w-3.5" />
-                        {itemCount} items
+                        {itemCount} {t("items")}
                       </span>
                       <span className="inline-flex items-center gap-1 text-muted-foreground">
                         <ClipboardList className="h-3.5 w-3.5" />
-                        {inspCount} inspections
+                        {inspCount} {t("inspections")}
                       </span>
                     </div>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -192,12 +194,13 @@ function CreateTemplateDialog({
   onOpenChange: (v: boolean) => void
 }) {
   const create = useCreate<InspectionTemplate>("/api/templates", [["templates", "list"]])
+  const { t } = useAppI18n()
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
 
   const submit = async () => {
     if (!name.trim()) {
-      toast.error("Template name is required")
+      toast.error(t("Template name is required"))
       return
     }
     try {
@@ -225,39 +228,39 @@ function CreateTemplateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Create Inspection Template</DialogTitle>
+          <DialogTitle>{t("Create Inspection Template")}</DialogTitle>
           <DialogDescription>
-            Start with a name and description — you'll add checklist items in the next step.
+            {t("Start with a name and description — you'll add checklist items in the next step.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div>
-            <Label htmlFor="tpl-name">Name *</Label>
+            <Label htmlFor="tpl-name">{t("Name *")}</Label>
             <Input
               id="tpl-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Hotel Kitchen Hygiene Audit"
+              placeholder={t("e.g. Hotel Kitchen Hygiene Audit")}
               className="mt-1"
             />
           </div>
           <div>
-            <Label htmlFor="tpl-desc">Description</Label>
+            <Label htmlFor="tpl-desc">{t("Description")}</Label>
             <Textarea
               id="tpl-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Brief description of what this template covers…"
+              placeholder={t("Brief description of what this template covers…")}
               rows={3}
               className="mt-1"
             />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
           <Button onClick={submit} disabled={create.isPending}>
             {create.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Create Template
+            {t("Create Template")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -272,6 +275,7 @@ function CreateTemplateDialog({
 function TemplateDetail() {
   const { selectedTemplateId, selectTemplate, goToTemplate } = useNav()
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const [itemDialog, setItemDialog] = useState<{ open: boolean; item: TemplateItem | null }>({ open: false, item: null })
   const [editTplOpen, setEditTplOpen] = useState(false)
 
@@ -286,7 +290,7 @@ function TemplateDetail() {
   }, [goToTemplate])
 
   const { data: template, isLoading, refetch, isFetching } = useApi<InspectionTemplate>(
-    ["template", "detail", selectedTemplateId],
+    ["template", "detail", selectedTemplateId ?? ""],
     `/api/templates/${selectedTemplateId}`,
   )
   const { data: categories } = useApi<HygieneCategory[]>(["categories", "list"], "/api/categories")
@@ -298,7 +302,7 @@ function TemplateDetail() {
     if (!template) return
     try {
       await apiPut(`/api/templates/${template.id}`, { isActive: !template.isActive })
-      toast.success(`Template ${!template.isActive ? "activated" : "deactivated"}`)
+      toast.success(`${t("Template")} ${!template.isActive ? t("activated") : t("deactivated")}`)
       refetch()
     } catch (e) {
       toast.error((e as Error).message)
@@ -324,9 +328,9 @@ function TemplateDetail() {
       })
       if (!res.ok) {
         const er = await res.json().catch(() => ({}))
-        throw new Error(er.error || "Failed to save items")
+        throw new Error(er.error || t("Failed to save items"))
       }
-      toast.success("Items saved")
+      toast.success(t("Items saved"))
       refetch()
     } catch (e) {
       toast.error((e as Error).message)
@@ -352,7 +356,7 @@ function TemplateDetail() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => selectTemplate(null)}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back")}
         </Button>
         <Skeleton className="h-32" />
         <Skeleton className="h-64" />
@@ -364,9 +368,9 @@ function TemplateDetail() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => selectTemplate(null)}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back")}
         </Button>
-        <EmptyState title="Template not found" icon={CircleDashed} />
+        <EmptyState title={t("Template not found")} icon={CircleDashed} />
       </div>
     )
   }
@@ -375,18 +379,18 @@ function TemplateDetail() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="ghost" size="sm" onClick={() => selectTemplate(null)}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back to Templates
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back to Templates")}
         </Button>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-            Refresh
+            {t("Refresh")}
           </Button>
           {canManage && (
             <>
               <Button variant="outline" size="sm" onClick={() => setEditTplOpen(true)}>
                 <Pencil className="h-4 w-4 mr-2" />
-                Edit Template
+                {t("Edit Template")}
               </Button>
               <Button
                 variant="outline"
@@ -395,9 +399,9 @@ function TemplateDetail() {
                 className={template.isActive ? "text-amber-600" : "text-emerald-600"}
               >
                 {template.isActive ? (
-                  <><XCircle className="h-4 w-4 mr-2" /> Deactivate</>
+                  <><XCircle className="h-4 w-4 mr-2" /> {t("Deactivate")}</>
                 ) : (
-                  <><CheckCircle2 className="h-4 w-4 mr-2" /> Activate</>
+                  <><CheckCircle2 className="h-4 w-4 mr-2" /> {t("Activate")}</>
                 )}
               </Button>
             </>
@@ -411,12 +415,12 @@ function TemplateDetail() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 mb-2">
-                <StatusBadge status={template.isActive ? "ACTIVE" : "INACTIVE"} />
+                <StatusBadge status={template.isActive ? "ACTIVE" : "INACTIVE"} label={t(template.isActive ? "Active" : "Inactive")} />
                 <span className="text-xs px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
-                  {items.length} items
+                  {items.length} {t("items")}
                 </span>
                 <span className="text-xs px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
-                  {template._count?.inspections ?? 0} inspections
+                  {template._count?.inspections ?? 0} {t("inspections")}
                 </span>
               </div>
               <h1 className="text-xl font-bold tracking-tight">{template.name}</h1>
@@ -427,7 +431,7 @@ function TemplateDetail() {
             {canManage && (
               <Button size="sm" onClick={() => setItemDialog({ open: true, item: null })}>
                 <Plus className="h-4 w-4 mr-2" />
-                Add Item
+                {t("Add Item")}
               </Button>
             )}
           </div>
@@ -437,16 +441,16 @@ function TemplateDetail() {
       {/* Items table */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Checklist Items</CardTitle>
+          <CardTitle className="text-sm">{t("Checklist Items")}</CardTitle>
           <CardDescription className="text-xs">
-            Questions, scoring methods and weights that inspectors will complete.
+            {t("Questions, scoring methods and weights that inspectors will complete.")}
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {items.length === 0 ? (
             <EmptyState
-              title="No items yet"
-              description={canManage ? "Click 'Add Item' to define your first checklist question." : undefined}
+              title={t("No items yet")}
+              description={canManage ? t("Click 'Add Item' to define your first checklist question.") : undefined}
               icon={ListChecks}
             />
           ) : (
@@ -454,13 +458,13 @@ function TemplateDetail() {
               <Table>
                 <TableHeader className="sticky top-0 bg-card z-10">
                   <TableRow>
-                    <TableHead className="w-1/3">Question</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Scoring</TableHead>
-                    <TableHead>Weight</TableHead>
-                    <TableHead>Required</TableHead>
-                    <TableHead>Photo</TableHead>
-                    <TableHead>Order</TableHead>
+                    <TableHead className="w-1/3">{t("Question")}</TableHead>
+                    <TableHead>{t("Category")}</TableHead>
+                    <TableHead>{t("Scoring")}</TableHead>
+                    <TableHead>{t("Weight")}</TableHead>
+                    <TableHead>{t("Required")}</TableHead>
+                    <TableHead>{t("Photo")}</TableHead>
+                    <TableHead>{t("Order")}</TableHead>
                     {canManage && <TableHead className="w-10" />}
                   </TableRow>
                 </TableHeader>
@@ -472,7 +476,7 @@ function TemplateDetail() {
                         {it.category?.name ?? "—"}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {SCORING_METHODS[it.scoringMethod] ?? it.scoringMethod}
+                        {t(SCORING_METHODS[it.scoringMethod] ?? it.scoringMethod)}
                       </TableCell>
                       <TableCell className="text-sm">
                         <span className="inline-flex items-center gap-1">
@@ -482,9 +486,9 @@ function TemplateDetail() {
                       </TableCell>
                       <TableCell>
                         {it.mandatory ? (
-                          <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">Required</Badge>
+                          <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">{t("Required")}</Badge>
                         ) : (
-                          <span className="text-xs text-muted-foreground">Optional</span>
+                          <span className="text-xs text-muted-foreground">{t("Optional")}</span>
                         )}
                       </TableCell>
                       <TableCell>
@@ -631,6 +635,7 @@ function ItemDialog({
     sortOrder: String(nextOrder),
   })
   const [saving, setSaving] = useState(false)
+  const { t } = useAppI18n()
 
   useEffect(() => {
     if (open) {
@@ -662,11 +667,11 @@ function ItemDialog({
 
   const submit = async () => {
     if (!form.question.trim()) {
-      toast.error("Question is required")
+      toast.error(t("Question is required"))
       return
     }
     if (!form.categoryId) {
-      toast.error("Please select a category")
+      toast.error(t("Please select a category"))
       return
     }
     setSaving(true)
@@ -692,40 +697,40 @@ function ItemDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{item ? "Edit Item" : "Add Checklist Item"}</DialogTitle>
+          <DialogTitle>{item ? t("Edit Item") : t("Add Checklist Item")}</DialogTitle>
           <DialogDescription>
-            Define a question, the scoring method, and how it contributes to overall compliance.
+            {t("Define a question, the scoring method, and how it contributes to overall compliance.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div>
-            <Label htmlFor="item-question">Question *</Label>
+            <Label htmlFor="item-question">{t("Question *")}</Label>
             <Textarea
               id="item-question"
               value={form.question}
               onChange={(e) => setForm({ ...form, question: e.target.value })}
-              placeholder="e.g. Are all food contact surfaces cleaned and sanitized?"
+              placeholder={t("e.g. Are all food contact surfaces cleaned and sanitized?")}
               rows={2}
               className="mt-1"
             />
           </div>
           <div>
-            <Label htmlFor="item-desc">Description / Guidance</Label>
+            <Label htmlFor="item-desc">{t("Description / Guidance")}</Label>
             <Textarea
               id="item-desc"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="Additional context or instructions for the inspector…"
+              placeholder={t("Additional context or instructions for the inspector…")}
               rows={2}
               className="mt-1"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Category *</Label>
+              <Label>{t("Category *")}</Label>
               <Select value={form.categoryId} onValueChange={(v) => setForm({ ...form, categoryId: v })}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="Select category" />
+                  <SelectValue placeholder={t("Select category")} />
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((c) => (
@@ -735,14 +740,14 @@ function ItemDialog({
               </Select>
             </div>
             <div>
-              <Label>Scoring Method</Label>
+              <Label>{t("Scoring Method")}</Label>
               <Select value={form.scoringMethod} onValueChange={(v) => setForm({ ...form, scoringMethod: v })}>
                 <SelectTrigger className="mt-1 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {Object.entries(SCORING_METHODS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                    <SelectItem key={k} value={k}>{t(v)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -750,7 +755,7 @@ function ItemDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label htmlFor="item-weight">Weight</Label>
+              <Label htmlFor="item-weight">{t("Weight")}</Label>
               <Input
                 id="item-weight"
                 type="number"
@@ -762,7 +767,7 @@ function ItemDialog({
               />
             </div>
             <div>
-              <Label htmlFor="item-order">Sort Order</Label>
+              <Label htmlFor="item-order">{t("Sort Order")}</Label>
               <Input
                 id="item-order"
                 type="number"
@@ -781,7 +786,7 @@ function ItemDialog({
                 onCheckedChange={(v) => setForm({ ...form, mandatory: v === true })}
               />
               <Label htmlFor="item-mandatory" className="text-sm font-normal cursor-pointer">
-                Mandatory (must be answered)
+                {t("Mandatory (must be answered)")}
               </Label>
             </div>
             <div className="flex items-center gap-2">
@@ -791,16 +796,16 @@ function ItemDialog({
                 onCheckedChange={(v) => setForm({ ...form, photoRequired: v })}
               />
               <Label htmlFor="item-photo" className="text-sm font-normal cursor-pointer">
-                Photo Required
+                {t("Photo Required")}
               </Label>
             </div>
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
           <Button onClick={submit} disabled={saving}>
             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            {item ? "Save Changes" : "Add Item"}
+            {item ? t("Save Changes") : t("Add Item")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -826,6 +831,7 @@ function EditTemplateDialog({
   const [name, setName] = useState(template.name)
   const [description, setDescription] = useState(template.description ?? "")
   const [saving, setSaving] = useState(false)
+  const { t } = useAppI18n()
 
   useEffect(() => {
     if (open) {
@@ -836,7 +842,7 @@ function EditTemplateDialog({
 
   const submit = async () => {
     if (!name.trim()) {
-      toast.error("Template name is required")
+      toast.error(t("Template name is required"))
       return
     }
     setSaving(true)
@@ -845,7 +851,7 @@ function EditTemplateDialog({
         name: name.trim(),
         description: description.trim() || null,
       })
-      toast.success("Template updated")
+      toast.success(t("Template updated"))
       onOpenChange(false)
       onDone()
     } catch (e) {
@@ -859,12 +865,12 @@ function EditTemplateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Edit Template</DialogTitle>
-          <DialogDescription>Update the template name and description.</DialogDescription>
+          <DialogTitle>{t("Edit Template")}</DialogTitle>
+          <DialogDescription>{t("Update the template name and description.")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div>
-            <Label htmlFor="edt-name">Name *</Label>
+            <Label htmlFor="edt-name">{t("Name *")}</Label>
             <Input
               id="edt-name"
               value={name}
@@ -873,7 +879,7 @@ function EditTemplateDialog({
             />
           </div>
           <div>
-            <Label htmlFor="edt-desc">Description</Label>
+            <Label htmlFor="edt-desc">{t("Description")}</Label>
             <Textarea
               id="edt-desc"
               value={description}
@@ -884,10 +890,10 @@ function EditTemplateDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
           <Button onClick={submit} disabled={saving}>
             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Save Changes
+            {t("Save Changes")}
           </Button>
         </DialogFooter>
       </DialogContent>

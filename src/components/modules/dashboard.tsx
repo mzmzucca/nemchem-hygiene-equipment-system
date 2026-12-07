@@ -19,6 +19,7 @@ import {
 } from "@/components/shared"
 import { useApi } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { useNav } from "@/lib/nav-store"
 import { INSPECTION_STATUS, complianceColor } from "@/lib/labels"
 import type { DashboardData, Inspection } from "@/lib/types"
@@ -44,9 +45,10 @@ function useDashboard() {
 }
 
 function DashboardSkeleton({ title, cards = 8 }: { title: string; cards?: number }) {
+  const { t } = useAppI18n()
   return (
     <div className="space-y-6">
-      <SectionTitle title={title} description="Loading live data…" />
+      <SectionTitle title={t(title)} description={t("Loading live data…")} />
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: cards }).map((_, i) => (
           <Skeleton key={i} className="h-24" />
@@ -61,10 +63,11 @@ function DashboardSkeleton({ title, cards = 8 }: { title: string; cards?: number
 }
 
 function DashboardError({ onRetry }: { onRetry: () => void }) {
+  const { t } = useAppI18n()
   return (
     <EmptyState
-      title="Unable to load dashboard"
-      description="There was a problem fetching the latest metrics."
+      title={t("Unable to load dashboard")}
+      description={t("There was a problem fetching the latest metrics.")}
       icon={AlertTriangle}
     />
   )
@@ -101,8 +104,9 @@ function ChartCard({
 function AdminDashboard() {
   const { data, isLoading, refetch, isFetching, isError } = useDashboard()
   const { can } = usePermissions()
+  const { t } = useAppI18n()
 
-  if (isLoading) return <DashboardSkeleton title="Admin Dashboard" cards={8} />
+  if (isLoading) return <DashboardSkeleton title={t("Admin Dashboard")} cards={8} />
   if (isError || !data) return <DashboardError onRetry={() => refetch()} />
 
   const { kpis, complianceTrend, locationPerformance, categoryPerformance, inspectorLeaderboard, recentActivity, statusBreakdown } = data
@@ -110,57 +114,57 @@ function AdminDashboard() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Admin Dashboard"
-        description="Company-wide inspection, compliance and CAPA overview"
+        title={t("Admin Dashboard")}
+        description={t("Company-wide inspection, compliance and CAPA overview")}
         action={
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-            Refresh
+            {t("Refresh")}
           </Button>
         }
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-        <KpiCard title="Total Inspections" value={kpis.total} icon={ClipboardCheck} accent="teal" />
-        <KpiCard title="Completed" value={kpis.completed} icon={CheckCircle2} accent="emerald" hint="Closed & approved" />
-        <KpiCard title="Pending" value={kpis.pending} icon={Clock} accent="amber" hint="Awaiting assignment" />
-        <KpiCard title="Awaiting Review" value={kpis.awaitingReview} icon={FileCheck2} accent="violet" hint="Submitted / under review" />
-        <KpiCard title="Avg Compliance" value={`${kpis.avgCompliance}%`} icon={TrendingUp} accent={kpis.avgCompliance >= 85 ? "emerald" : kpis.avgCompliance >= 70 ? "amber" : "rose"} />
-        <KpiCard title="Critical Violations" value={kpis.criticalViolations} icon={ShieldAlert} accent={kpis.criticalViolations > 0 ? "rose" : "emerald"} />
-        <KpiCard title="Open CAPAs" value={kpis.openCapas} icon={Wrench} accent="orange" />
-        <KpiCard title="Overdue CAPAs" value={kpis.overdueCapas} icon={CalendarClock} accent={kpis.overdueCapas > 0 ? "rose" : "default"} />
+        <KpiCard title={t("Total Inspections")} value={kpis.total} icon={ClipboardCheck} accent="teal" />
+        <KpiCard title={t("Completed")} value={kpis.completed} icon={CheckCircle2} accent="emerald" hint={t("Closed & approved")} />
+        <KpiCard title={t("Pending")} value={kpis.pending} icon={Clock} accent="amber" hint={t("Awaiting assignment")} />
+        <KpiCard title={t("Awaiting Review")} value={kpis.awaitingReview} icon={FileCheck2} accent="violet" hint={t("Submitted / under review")} />
+        <KpiCard title={t("Avg Compliance")} value={`${kpis.avgCompliance}%`} icon={TrendingUp} accent={kpis.avgCompliance >= 85 ? "emerald" : kpis.avgCompliance >= 70 ? "amber" : "rose"} />
+        <KpiCard title={t("Critical Violations")} value={kpis.criticalViolations} icon={ShieldAlert} accent={kpis.criticalViolations > 0 ? "rose" : "emerald"} />
+        <KpiCard title={t("Open CAPAs")} value={kpis.openCapas} icon={Wrench} accent="orange" />
+        <KpiCard title={t("Overdue CAPAs")} value={kpis.overdueCapas} icon={CalendarClock} accent={kpis.overdueCapas > 0 ? "rose" : "default"} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Compliance Trend" description="Average compliance % over the last 6 months">
+        <ChartCard title={t("Compliance Trend")} description={t("Average compliance % over the last 6 months")}>
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={complianceTrend}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis dataKey="month" tick={{ fontSize: 12 }} />
               <YAxis tick={{ fontSize: 12 }} domain={[0, 100]} />
-              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, "Compliance"]} />
-              <Line type="monotone" dataKey="compliance" stroke="#0d9488" strokeWidth={2.5} dot={{ r: 4 }} name="Compliance" />
+              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, t("Compliance")]} />
+              <Line type="monotone" dataKey="compliance" stroke="#0d9488" strokeWidth={2.5} dot={{ r: 4 }} name={t("Compliance")} />
             </LineChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Location Performance" description="Average compliance by facility">
+        <ChartCard title={t("Location Performance")} description={t("Average compliance by facility")}>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={locationPerformance}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-15} textAnchor="end" height={60} />
               <YAxis tick={{ fontSize: 12 }} domain={[0, 100]} />
-              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, "Compliance"]} />
-              <Bar dataKey="compliance" fill="#10b981" radius={[6, 6, 0, 0]} name="Compliance" />
+              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, t("Compliance")]} />
+              <Bar dataKey="compliance" fill="#10b981" radius={[6, 6, 0, 0]} name={t("Compliance")} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Status Breakdown" description="Inspection status distribution">
+        <ChartCard title={t("Status Breakdown")} description={t("Inspection status distribution")}>
           <ResponsiveContainer width="100%" height={260}>
             <PieChart>
               <Pie
-                data={statusBreakdown.map((s) => ({ ...s, name: INSPECTION_STATUS[s.status] ?? s.status }))}
+                data={statusBreakdown.map((s) => ({ ...s, name: t(INSPECTION_STATUS[s.status] ?? s.status) }))}
                 dataKey="count"
                 nameKey="status"
                 cx="50%"
@@ -180,14 +184,14 @@ function AdminDashboard() {
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Category Performance" description="Average score by hygiene category">
+        <ChartCard title={t("Category Performance")} description={t("Average score by hygiene category")}>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={categoryPerformance} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
               <XAxis type="number" tick={{ fontSize: 12 }} domain={[0, 100]} />
               <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={130} />
               <Tooltip contentStyle={{ borderRadius: 8 }} />
-              <Bar dataKey="avgScore" fill="#f59e0b" radius={[0, 6, 6, 0]} name="Avg Score %" />
+              <Bar dataKey="avgScore" fill="#f59e0b" radius={[0, 6, 6, 0]} name={t("Avg Score %")} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -200,9 +204,9 @@ function AdminDashboard() {
               <div>
                 <CardTitle className="text-base flex items-center gap-2">
                   <Trophy className="h-4 w-4 text-amber-600" />
-                  Inspector Leaderboard
+                  {t("Inspector Leaderboard")}
                 </CardTitle>
-                <CardDescription className="text-xs">Top performers by avg score &amp; completed inspections</CardDescription>
+                <CardDescription className="text-xs">{t("Top performers by avg score & completed inspections")}</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -212,15 +216,15 @@ function AdminDashboard() {
                 <thead className="text-xs text-muted-foreground border-b">
                   <tr>
                     <th className="text-left py-2 px-2 font-medium">#</th>
-                    <th className="text-left py-2 px-2 font-medium">Inspector</th>
-                    <th className="text-right py-2 px-2 font-medium">Completed</th>
-                    <th className="text-right py-2 px-2 font-medium">Avg Score</th>
+                    <th className="text-left py-2 px-2 font-medium">{t("Inspector")}</th>
+                    <th className="text-right py-2 px-2 font-medium">{t("Completed")}</th>
+                    <th className="text-right py-2 px-2 font-medium">{t("Avg Score")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {inspectorLeaderboard.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="text-center text-muted-foreground py-6">No inspector activity yet</td>
+                      <td colSpan={4} className="text-center text-muted-foreground py-6">{t("No inspector activity yet")}</td>
                     </tr>
                   ) : (
                     inspectorLeaderboard.map((insp, i) => (
@@ -252,21 +256,21 @@ function AdminDashboard() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <ActivityIcon className="h-4 w-4 text-teal-600" />
-              Recent Activity
+              {t("Recent Activity")}
             </CardTitle>
-            <CardDescription className="text-xs">Latest system events</CardDescription>
+            <CardDescription className="text-xs">{t("Latest system events")}</CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="max-h-80 overflow-y-auto pr-1 -mr-1 space-y-2">
               {recentActivity.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-6">No recent activity</p>
+                <p className="text-sm text-muted-foreground text-center py-6">{t("No recent activity")}</p>
               ) : (
                 recentActivity.map((a) => (
                   <div key={a.id} className="flex gap-3 rounded-md border p-2.5 text-sm">
                     <div className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-teal-500" />
                     <div className="min-w-0 flex-1">
                       <p className="font-medium truncate">
-                        {a.action} <span className="text-muted-foreground font-normal">on {a.entity}</span>
+                        {a.action} <span className="text-muted-foreground font-normal">{t("on")} {a.entity}</span>
                       </p>
                       <p className="text-xs text-muted-foreground truncate">
                         {a.user} · {fmtDateTime(a.time)}
@@ -289,13 +293,14 @@ function AdminDashboard() {
 
 function CeoDashboard() {
   const { data, isLoading, refetch, isFetching, isError } = useDashboard()
+  const { t } = useAppI18n()
   const capaCompletionRate = data
     ? data.kpis.openCapas + data.kpis.completed > 0
       ? Math.round((data.kpis.completed / (data.kpis.completed + data.kpis.openCapas)) * 100)
       : 0
     : 0
 
-  if (isLoading) return <DashboardSkeleton title="Executive Dashboard" cards={4} />
+  if (isLoading) return <DashboardSkeleton title={t("Executive Dashboard")} cards={4} />
   if (isError || !data) return <DashboardError onRetry={() => refetch()} />
 
   const { kpis, complianceTrend, locationPerformance, categoryPerformance } = data
@@ -305,36 +310,36 @@ function CeoDashboard() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Executive Dashboard"
-        description="Strategic compliance overview across all facilities"
+        title={t("Executive Dashboard")}
+        description={t("Strategic compliance overview across all facilities")}
         action={
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-            Refresh
+            {t("Refresh")}
           </Button>
         }
       />
 
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-        <KpiCard title="Overall Compliance" value={`${kpis.avgCompliance}%`} icon={Gauge} accent={kpis.avgCompliance >= 85 ? "emerald" : kpis.avgCompliance >= 70 ? "amber" : "rose"} hint="Company average" />
-        <KpiCard title="Total Inspections" value={kpis.total} icon={ClipboardCheck} accent="teal" hint={`${kpis.completed} closed`} />
-        <KpiCard title="Critical Violations" value={kpis.criticalViolations} icon={ShieldAlert} accent={kpis.criticalViolations > 0 ? "rose" : "emerald"} hint="Open critical defects" />
-        <KpiCard title="CAPA Completion" value={`${capaCompletionRate}%`} icon={Target} accent={capaCompletionRate >= 80 ? "emerald" : "amber"} hint={`${kpis.openCapas} open`} />
+        <KpiCard title={t("Overall Compliance")} value={`${kpis.avgCompliance}%`} icon={Gauge} accent={kpis.avgCompliance >= 85 ? "emerald" : kpis.avgCompliance >= 70 ? "amber" : "rose"} hint={t("Company average")} />
+        <KpiCard title={t("Total Inspections")} value={kpis.total} icon={ClipboardCheck} accent="teal" hint={`${kpis.completed} ${t("closed")}`} />
+        <KpiCard title={t("Critical Violations")} value={kpis.criticalViolations} icon={ShieldAlert} accent={kpis.criticalViolations > 0 ? "rose" : "emerald"} hint={t("Open critical defects")} />
+        <KpiCard title={t("CAPA Completion")} value={`${capaCompletionRate}%`} icon={Target} accent={capaCompletionRate >= 80 ? "emerald" : "amber"} hint={`${kpis.openCapas} ${t("open")}`} />
       </div>
 
       <Card className="bg-gradient-to-br from-teal-50 via-emerald-50 to-amber-50 dark:from-teal-950/30 dark:via-emerald-950/20 dark:to-amber-950/20 border-teal-200/50">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-teal-600" />
-            Executive Summary
+            {t("Executive Summary")}
           </CardTitle>
-          <CardDescription className="text-xs">Key insights derived from the latest data</CardDescription>
+          <CardDescription className="text-xs">{t("Key insights derived from the latest data")}</CardDescription>
         </CardHeader>
         <CardContent className="pt-0">
           <ul className="space-y-2 text-sm">
             <li className="flex gap-2">
               <CircleCheckBig className={cn("h-4 w-4 shrink-0 mt-0.5", complianceColor(kpis.avgCompliance))} />
-              <span>Overall compliance is <strong className={complianceColor(kpis.avgCompliance)}>{kpis.avgCompliance}%</strong> across {kpis.total} inspections.</span>
+              <span>{t("Overall compliance is")} <strong className={complianceColor(kpis.avgCompliance)}>{kpis.avgCompliance}%</strong> {t("across")} {kpis.total} {t("inspections")}.</span>
             </li>
             <li className="flex gap-2">
               {kpis.criticalViolations > 0 ? (
@@ -342,16 +347,16 @@ function CeoDashboard() {
               ) : (
                 <CircleCheckBig className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
               )}
-              <span>{kpis.criticalViolations > 0 ? `${kpis.criticalViolations} critical violations need executive attention.` : "No open critical violations — strong compliance posture."}</span>
+              <span>{kpis.criticalViolations > 0 ? `${kpis.criticalViolations} ${t("critical violations need executive attention.")}` : t("No open critical violations — strong compliance posture.")}</span>
             </li>
             <li className="flex gap-2">
               <Wrench className="h-4 w-4 shrink-0 mt-0.5 text-orange-600" />
-              <span>{kpis.openCapas} open CAPAs ({kpis.overdueCapas} overdue) — completion rate {capaCompletionRate}%.</span>
+              <span>{kpis.openCapas} {t("open CAPAs")} ({kpis.overdueCapas} {t("overdue")}) — {t("completion rate")} {capaCompletionRate}%.</span>
             </li>
             {complianceTrend.length > 1 && (
               <li className="flex gap-2">
                 <TrendingUp className="h-4 w-4 shrink-0 mt-0.5 text-teal-600" />
-                <span>Monthly trend moving from <strong>{complianceTrend[0].compliance}%</strong> to <strong>{complianceTrend[complianceTrend.length - 1].compliance}%</strong>.</span>
+                <span>{t("Monthly trend moving from")} <strong>{complianceTrend[0].compliance}%</strong> {t("to")} <strong>{complianceTrend[complianceTrend.length - 1].compliance}%</strong>.</span>
               </li>
             )}
           </ul>
@@ -359,7 +364,7 @@ function CeoDashboard() {
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Monthly Compliance Trend" description="Last 6 months">
+        <ChartCard title={t("Monthly Compliance Trend")} description={t("Last 6 months")}>
           <ResponsiveContainer width="100%" height={260}>
             <AreaChart data={complianceTrend}>
               <defs>
@@ -371,46 +376,46 @@ function CeoDashboard() {
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis dataKey="month" tick={{ fontSize: 12 }} />
               <YAxis tick={{ fontSize: 12 }} domain={[0, 100]} />
-              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, "Compliance"]} />
-              <Area type="monotone" dataKey="compliance" stroke="#0d9488" strokeWidth={2.5} fill="url(#ceoTrend)" name="Compliance" />
+              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, t("Compliance")]} />
+              <Area type="monotone" dataKey="compliance" stroke="#0d9488" strokeWidth={2.5} fill="url(#ceoTrend)" name={t("Compliance")} />
             </AreaChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Compliance by Location" description="Top facilities">
+        <ChartCard title={t("Compliance by Location")} description={t("Top facilities")}>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={locationPerformance}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-15} textAnchor="end" height={60} />
               <YAxis tick={{ fontSize: 12 }} domain={[0, 100]} />
-              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, "Compliance"]} />
-              <Bar dataKey="compliance" fill="#8b5cf6" radius={[6, 6, 0, 0]} name="Compliance" />
+              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, t("Compliance")]} />
+              <Bar dataKey="compliance" fill="#8b5cf6" radius={[6, 6, 0, 0]} name={t("Compliance")} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Top Performing Categories" description="Highest average scores">
+        <ChartCard title={t("Top Performing Categories")} description={t("Highest average scores")}>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={topCategories} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
               <XAxis type="number" tick={{ fontSize: 12 }} domain={[0, 100]} />
               <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={130} />
-              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, "Avg score"]} />
-              <Bar dataKey="avgScore" fill="#10b981" radius={[0, 6, 6, 0]} name="Avg Score" />
+              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, t("Avg score")]} />
+              <Bar dataKey="avgScore" fill="#10b981" radius={[0, 6, 6, 0]} name={t("Avg Score")} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Categories Needing Attention" description="Lowest average scores">
+        <ChartCard title={t("Categories Needing Attention")} description={t("Lowest average scores")}>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={bottomCategories} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
               <XAxis type="number" tick={{ fontSize: 12 }} domain={[0, 100]} />
               <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={130} />
-              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, "Avg score"]} />
-              <Bar dataKey="avgScore" fill="#ef4444" radius={[0, 6, 6, 0]} name="Avg Score" />
+              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, t("Avg score")]} />
+              <Bar dataKey="avgScore" fill="#ef4444" radius={[0, 6, 6, 0]} name={t("Avg Score")} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -426,10 +431,11 @@ function CeoDashboard() {
 function SupervisorDashboard() {
   const { data, isLoading, refetch, isFetching, isError } = useDashboard()
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const { goToCreateInspection, goToInspection } = useNav()
   const { data: inspections } = useApi<Inspection[]>(["inspections-awaiting", "list"], "/api/inspections?status=SUBMITTED")
 
-  if (isLoading) return <DashboardSkeleton title="Operations Dashboard" cards={6} />
+  if (isLoading) return <DashboardSkeleton title={t("Operations Dashboard")} cards={6} />
   if (isError || !data) return <DashboardError onRetry={() => refetch()} />
 
   const { kpis, statusBreakdown, categoryPerformance, inspectorLeaderboard } = data
@@ -438,12 +444,12 @@ function SupervisorDashboard() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Operations Dashboard"
-        description="Daily operations and inspection pipeline"
+        title={t("Operations Dashboard")}
+        description={t("Daily operations and inspection pipeline")}
         action={
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-            Refresh
+            {t("Refresh")}
           </Button>
         }
       />
@@ -452,7 +458,7 @@ function SupervisorDashboard() {
         {can("inspections:create") && (
           <Button onClick={goToCreateInspection} size="sm">
             <Plus className="h-4 w-4 mr-2" />
-            Create Inspection
+            {t("Create Inspection")}
           </Button>
         )}
         <Button
@@ -462,25 +468,25 @@ function SupervisorDashboard() {
           onClick={() => awaiting[0] && goToInspection(awaiting[0].id)}
         >
           <FileCheck2 className="h-4 w-4 mr-2" />
-          Review Pending ({kpis.awaitingReview})
+          {t("Review Pending")} ({kpis.awaitingReview})
         </Button>
       </div>
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
-        <KpiCard title="Pending" value={kpis.pending} icon={Clock} accent="amber" />
-        <KpiCard title="Awaiting Review" value={kpis.awaitingReview} icon={FileCheck2} accent="violet" />
-        <KpiCard title="In Progress" value={kpis.inProgress} icon={Layers} accent="teal" />
-        <KpiCard title="Overdue" value={kpis.overdue} icon={CalendarClock} accent={kpis.overdue > 0 ? "rose" : "default"} />
-        <KpiCard title="Returned" value={statusBreakdown.find((s) => s.status === "RETURNED")?.count ?? 0} icon={CircleX} accent="rose" />
-        <KpiCard title="Critical Violations" value={kpis.criticalViolations} icon={ShieldAlert} accent={kpis.criticalViolations > 0 ? "rose" : "emerald"} />
+        <KpiCard title={t("Pending")} value={kpis.pending} icon={Clock} accent="amber" />
+        <KpiCard title={t("Awaiting Review")} value={kpis.awaitingReview} icon={FileCheck2} accent="violet" />
+        <KpiCard title={t("In Progress")} value={kpis.inProgress} icon={Layers} accent="teal" />
+        <KpiCard title={t("Overdue")} value={kpis.overdue} icon={CalendarClock} accent={kpis.overdue > 0 ? "rose" : "default"} />
+        <KpiCard title={t("Returned")} value={statusBreakdown.find((s) => s.status === "RETURNED")?.count ?? 0} icon={CircleX} accent="rose" />
+        <KpiCard title={t("Critical Violations")} value={kpis.criticalViolations} icon={ShieldAlert} accent={kpis.criticalViolations > 0 ? "rose" : "emerald"} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Status Breakdown" description="Current inspection status distribution">
+        <ChartCard title={t("Status Breakdown")} description={t("Current inspection status distribution")}>
           <ResponsiveContainer width="100%" height={260}>
             <PieChart>
               <Pie
-                data={statusBreakdown.map((s) => ({ ...s, name: INSPECTION_STATUS[s.status] ?? s.status }))}
+                data={statusBreakdown.map((s) => ({ ...s, name: t(INSPECTION_STATUS[s.status] ?? s.status) }))}
                 dataKey="count"
                 nameKey="status"
                 cx="50%"
@@ -500,27 +506,27 @@ function SupervisorDashboard() {
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Inspector Performance" description="Avg score by inspector">
+        <ChartCard title={t("Inspector Performance")} description={t("Avg score by inspector")}>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={inspectorLeaderboard}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-15} textAnchor="end" height={60} />
               <YAxis tick={{ fontSize: 12 }} domain={[0, 100]} />
-              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, "Avg score"]} />
-              <Bar dataKey="avgScore" fill="#06b6d4" radius={[6, 6, 0, 0]} name="Avg Score" />
+              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, t("Avg score")]} />
+              <Bar dataKey="avgScore" fill="#06b6d4" radius={[6, 6, 0, 0]} name={t("Avg Score")} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
       </div>
 
-      <ChartCard title="Category Issues" description="Violation count by hygiene category">
+      <ChartCard title={t("Category Issues")} description={t("Violation count by hygiene category")}>
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={categoryPerformance.filter((c) => c.violations > 0)}>
             <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
             <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-15} textAnchor="end" height={60} />
             <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
             <Tooltip contentStyle={{ borderRadius: 8 }} />
-            <Bar dataKey="violations" fill="#f97316" radius={[6, 6, 0, 0]} name="Violations" />
+            <Bar dataKey="violations" fill="#f97316" radius={[6, 6, 0, 0]} name={t("Violations")} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -529,17 +535,17 @@ function SupervisorDashboard() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base">Inspections Awaiting Review</CardTitle>
-              <CardDescription className="text-xs">Click to open and review</CardDescription>
+              <CardTitle className="text-base">{t("Inspections Awaiting Review")}</CardTitle>
+              <CardDescription className="text-xs">{t("Click to open and review")}</CardDescription>
             </div>
             <Button variant="ghost" size="sm" onClick={() => useNav.getState().setView("inspections")}>
-              View all <ArrowRight className="h-4 w-4 ml-1" />
+              {t("View all")} <ArrowRight className="h-4 w-4 ml-1" />
             </Button>
           </div>
         </CardHeader>
         <CardContent className="pt-0">
           {awaiting.length === 0 ? (
-            <EmptyState title="No inspections awaiting review" description="Submitted inspections will appear here." icon={CircleDashed} />
+            <EmptyState title={t("No inspections awaiting review")} description={t("Submitted inspections will appear here.")} icon={CircleDashed} />
           ) : (
             <div className="max-h-96 overflow-y-auto pr-1 -mr-1 divide-y">
               {awaiting.map((i) => (
@@ -551,10 +557,10 @@ function SupervisorDashboard() {
                   <div className="min-w-0 flex-1">
                     <p className="font-medium truncate">{i.title}</p>
                     <p className="text-xs text-muted-foreground truncate">
-                      {i.location?.name ?? "—"} · Inspector: {i.inspector?.name ?? "Unassigned"}
+                      {i.location?.name ?? "—"} · {t("Inspector")}: {i.inspector?.name ?? t("Unassigned")}
                     </p>
                   </div>
-                  <StatusBadge status={i.status} />
+                  <StatusBadge status={i.status} label={t(INSPECTION_STATUS[i.status] ?? i.status)} />
                 </button>
               ))}
             </div>
@@ -571,10 +577,11 @@ function SupervisorDashboard() {
 
 function InspectorDashboard() {
   const { data, isLoading, refetch, isFetching, isError } = useDashboard()
+  const { t } = useAppI18n()
   const { goToInspection, goToInspect } = useNav()
   const { data: inspections } = useApi<Inspection[]>(["inspector", "my-list"], "/api/inspections")
 
-  if (isLoading) return <DashboardSkeleton title="My Dashboard" cards={6} />
+  if (isLoading) return <DashboardSkeleton title={t("My Dashboard")} cards={6} />
   if (isError || !data) return <DashboardError onRetry={() => refetch()} />
 
   const { kpis, statusBreakdown } = data
@@ -590,23 +597,23 @@ function InspectorDashboard() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="My Dashboard"
-        description="Your assigned inspections and tasks"
+        title={t("My Dashboard")}
+        description={t("Your assigned inspections and tasks")}
         action={
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-            Refresh
+            {t("Refresh")}
           </Button>
         }
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3">
-        <KpiCard title="Pending Acceptance" value={find("ASSIGNED")} icon={Clock} accent="amber" />
-        <KpiCard title="Assigned" value={upcoming.length} icon={ClipboardCheck} accent="sky" />
-        <KpiCard title="In Progress" value={kpis.inProgress} icon={Layers} accent="violet" />
-        <KpiCard title="Returned" value={returned.length} icon={CircleX} accent={returned.length > 0 ? "rose" : "default"} />
-        <KpiCard title="Drafts" value={find("DRAFT")} icon={FileCheck2} accent="teal" />
-        <KpiCard title="Completed" value={kpis.completed} icon={CheckCircle2} accent="emerald" />
+        <KpiCard title={t("Pending Acceptance")} value={find("ASSIGNED")} icon={Clock} accent="amber" />
+        <KpiCard title={t("Assigned")} value={upcoming.length} icon={ClipboardCheck} accent="sky" />
+        <KpiCard title={t("In Progress")} value={kpis.inProgress} icon={Layers} accent="violet" />
+        <KpiCard title={t("Returned")} value={returned.length} icon={CircleX} accent={returned.length > 0 ? "rose" : "default"} />
+        <KpiCard title={t("Drafts")} value={find("DRAFT")} icon={FileCheck2} accent="teal" />
+        <KpiCard title={t("Completed")} value={kpis.completed} icon={CheckCircle2} accent="emerald" />
       </div>
 
       {returned.length > 0 && (
@@ -614,9 +621,9 @@ function InspectorDashboard() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2 text-rose-700 dark:text-rose-400">
               <ShieldAlert className="h-5 w-5" />
-              Returned for Corrections ({returned.length})
+              {t("Returned for Corrections")} ({returned.length})
             </CardTitle>
-            <CardDescription className="text-xs">These inspections need your immediate attention</CardDescription>
+            <CardDescription className="text-xs">{t("These inspections need your immediate attention")}</CardDescription>
           </CardHeader>
           <CardContent className="pt-0 space-y-2">
             {returned.map((i) => (
@@ -629,11 +636,11 @@ function InspectorDashboard() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold truncate">{i.title}</p>
                     <p className="text-xs text-muted-foreground truncate">
-                      {i.location?.name ?? "—"} · {i.reviewComments ? `"${i.reviewComments.slice(0, 80)}${i.reviewComments.length > 80 ? "…" : ""}"` : "See review comments"}
+                      {i.location?.name ?? "—"} · {i.reviewComments ? `"${i.reviewComments.slice(0, 80)}${i.reviewComments.length > 80 ? "…" : ""}"` : t("See review comments")}
                     </p>
                   </div>
                   <span className="inline-flex items-center rounded-md bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white shrink-0">
-                    Correct &amp; Resubmit
+                    {t("Correct & Resubmit")}
                   </span>
                 </div>
               </button>
@@ -646,13 +653,13 @@ function InspectorDashboard() {
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <ClipboardCheck className="h-4 w-4 text-teal-600" />
-            My Upcoming Inspections
+            {t("My Upcoming Inspections")}
           </CardTitle>
-          <CardDescription className="text-xs">Tap to start or continue</CardDescription>
+          <CardDescription className="text-xs">{t("Tap to start or continue")}</CardDescription>
         </CardHeader>
         <CardContent className="pt-0">
           {upcoming.length === 0 ? (
-            <EmptyState title="No upcoming inspections" description="Assigned inspections will appear here." icon={CircleDashed} />
+            <EmptyState title={t("No upcoming inspections")} description={t("Assigned inspections will appear here.")} icon={CircleDashed} />
           ) : (
             <div className="space-y-3">
               {upcoming.map((i) => (
@@ -668,18 +675,18 @@ function InspectorDashboard() {
                     </p>
                     <p className="text-xs text-muted-foreground truncate flex items-center gap-1.5 mt-0.5">
                       <CalendarClock className="h-3 w-3" />
-                      Scheduled: {fmtDateTime(i.scheduledDate)}
+                      {t("Scheduled")}: {fmtDateTime(i.scheduledDate)}
                     </p>
                   </button>
                   <div className="flex items-center gap-2 shrink-0">
-                    <StatusBadge status={i.status} />
+                    <StatusBadge status={i.status} label={t(INSPECTION_STATUS[i.status] ?? i.status)} />
                     {i.status === "ACCEPTED" ? (
                       <Button size="sm" onClick={() => goToInspect(i.id)} className="h-10 px-4">
-                        Inspect
+                        {t("Inspect")}
                       </Button>
                     ) : (
                       <Button size="sm" variant="outline" onClick={() => goToInspection(i.id)} className="h-10 px-4">
-                        Start
+                        {t("Start")}
                       </Button>
                     )}
                   </div>
@@ -694,12 +701,12 @@ function InspectorDashboard() {
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            Recently Completed
+            {t("Recently Completed")}
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
           {recentlyCompleted.length === 0 ? (
-            <EmptyState title="No completed inspections" description="Your closed inspections will appear here." icon={CircleDashed} />
+            <EmptyState title={t("No completed inspections")} description={t("Your closed inspections will appear here.")} icon={CircleDashed} />
           ) : (
             <div className="space-y-2">
               {recentlyCompleted.map((i) => (
@@ -718,7 +725,7 @@ function InspectorDashboard() {
                         {i.compliancePercent}%
                       </span>
                     )}
-                    <StatusBadge status={i.status} />
+                    <StatusBadge status={i.status} label={t(INSPECTION_STATUS[i.status] ?? i.status)} />
                   </div>
                 </button>
               ))}

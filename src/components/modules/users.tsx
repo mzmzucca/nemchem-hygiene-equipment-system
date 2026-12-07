@@ -25,6 +25,7 @@ import {
 import type { User } from "@/lib/types"
 import { useApi, useCreate, useUpdate } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { ExportButton } from "@/components/export-button"
 import { cn } from "@/lib/utils"
 
@@ -46,6 +47,7 @@ interface UserRow extends User {
 
 export function UsersModule() {
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const [search, setSearch] = useState("")
   const [roleFilter, setRoleFilter] = useState<string>("ALL")
   const [activeFilter, setActiveFilter] = useState<string>("ALL")
@@ -87,19 +89,19 @@ export function UsersModule() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="User Management"
-        description="Manage system users, roles and access across the hygiene platform"
+        title={t("User Management")}
+        description={t("Manage system users, roles and access across the hygiene platform")}
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-              Refresh
+              {t("Refresh")}
             </Button>
-            <ExportButton type="users" />
+            <ExportButton type="users" label={t("Export CSV")} />
             {can("users:manage") && (
               <Button size="sm" onClick={() => setCreateOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
-                Add User
+                {t("Add User")}
               </Button>
             )}
           </div>
@@ -117,11 +119,11 @@ export function UsersModule() {
           return (
             <KpiCard
               key={r.key}
-              title={r.label}
+              title={t(r.label)}
               value={count}
               icon={r.icon}
               accent={r.accent}
-              hint={`${r.key} role`}
+              hint={`${r.key} ${t("role")}`}
             />
           )
         })}
@@ -131,11 +133,11 @@ export function UsersModule() {
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row md:items-end gap-3">
             <div className="flex-1 min-w-0">
-              <Label className="text-xs text-muted-foreground">Search</Label>
+              <Label className="text-xs text-muted-foreground">{t("Search")}</Label>
               <div className="relative mt-1">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Name, email or phone…"
+                  placeholder={t("Name, email or phone…")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9"
@@ -143,29 +145,29 @@ export function UsersModule() {
               </div>
             </div>
             <div className="w-full md:w-44">
-              <Label className="text-xs text-muted-foreground">Role</Label>
+              <Label className="text-xs text-muted-foreground">{t("Role")}</Label>
               <Select value={roleFilter} onValueChange={setRoleFilter}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="All roles" />
+                  <SelectValue placeholder={t("All roles")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All roles</SelectItem>
+                  <SelectItem value="ALL">{t("All roles")}</SelectItem>
                   {ROLES.map((r) => (
-                    <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>
+                    <SelectItem key={r.key} value={r.key}>{t(r.label)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="w-full md:w-44">
-              <Label className="text-xs text-muted-foreground">Status</Label>
+              <Label className="text-xs text-muted-foreground">{t("Status")}</Label>
               <Select value={activeFilter} onValueChange={setActiveFilter}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="All" />
+                  <SelectValue placeholder={t("All")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All users</SelectItem>
-                  <SelectItem value="ACTIVE">Active only</SelectItem>
-                  <SelectItem value="INACTIVE">Inactive only</SelectItem>
+                  <SelectItem value="ALL">{t("All users")}</SelectItem>
+                  <SelectItem value="ACTIVE">{t("Active only")}</SelectItem>
+                  <SelectItem value="INACTIVE">{t("Inactive only")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -183,8 +185,8 @@ export function UsersModule() {
             </div>
           ) : filtered.length === 0 ? (
             <EmptyState
-              title="No users found"
-              description="Adjust your filters or add a new user."
+              title={t("No users found")}
+              description={t("Adjust your filters or add a new user.")}
               icon={CircleDashed}
             />
           ) : (
@@ -192,12 +194,12 @@ export function UsersModule() {
               <Table>
                 <TableHeader className="sticky top-0 bg-card z-10">
                   <TableRow>
-                    <TableHead className="w-1/4">Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Active</TableHead>
-                    <TableHead>Created</TableHead>
+                    <TableHead className="w-1/4">{t("Name")}</TableHead>
+                    <TableHead>{t("Email")}</TableHead>
+                    <TableHead>{t("Role")}</TableHead>
+                    <TableHead>{t("Phone")}</TableHead>
+                    <TableHead>{t("Active")}</TableHead>
+                    <TableHead>{t("Created")}</TableHead>
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
@@ -217,7 +219,7 @@ export function UsersModule() {
                         {u.phone ?? "—"}
                       </TableCell>
                       <TableCell>
-                        <StatusBadge status={u.active ? "ACTIVE" : "INACTIVE"} />
+                        <StatusBadge status={u.active ? "ACTIVE" : "INACTIVE"} label={t(u.active ? "Active" : "Inactive")} />
                       </TableCell>
                       <TableCell className="text-sm">{fmtDate(u.createdAt)}</TableCell>
                       <TableCell>
@@ -283,6 +285,7 @@ function UserFormDialog({
   user?: UserRow
 }) {
   const isEdit = !!user
+  const { t } = useAppI18n()
   const create = useCreate<UserRow>("/api/users", [["users", "list"]])
   const update = useUpdate<UserRow>("/api/users", [["users", "list"]])
   const [form, setForm] = useState<UserFormState>(() =>
@@ -301,11 +304,11 @@ function UserFormDialog({
 
   const submit = async () => {
     if (!form.name.trim() || !form.email.trim()) {
-      toast.error("Name and email are required")
+      toast.error(t("Name and email are required"))
       return
     }
     if (!isEdit && !form.password.trim()) {
-      toast.error("Password is required for new users")
+      toast.error(t("Password is required for new users"))
       return
     }
     try {
@@ -343,9 +346,9 @@ function UserFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isEdit ? `${user!.name}` : "Add New User"}</DialogTitle>
+          <DialogTitle>{isEdit ? `${user!.name}` : t("Add New User")}</DialogTitle>
           <DialogDescription>
-            {isEdit ? "Review profile details or update role and status." : "Create a new user account with a specific role."}
+            {isEdit ? t("Review profile details or update role and status.") : t("Create a new user account with a specific role.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -354,9 +357,9 @@ function UserFormDialog({
             <>
               {/* Profile summary */}
               <div className="grid grid-cols-3 gap-3 text-sm">
-                <SummaryStat label="Inspections" value={user._count?.inspectionsCreated ?? 0} icon={ClipboardCheck} />
-                <SummaryStat label="Assigned" value={user._count?.inspectionsAssigned ?? 0} icon={ClipboardCheck} />
-                <SummaryStat label="CAPAs" value={user._count?.capasAssigned ?? 0} icon={Shield} />
+                <SummaryStat label={t("Inspections")} value={user._count?.inspectionsCreated ?? 0} icon={ClipboardCheck} />
+                <SummaryStat label={t("Assigned")} value={user._count?.inspectionsAssigned ?? 0} icon={ClipboardCheck} />
+                <SummaryStat label={t("CAPAs")} value={user._count?.capasAssigned ?? 0} icon={Shield} />
               </div>
               <Separator />
             </>
@@ -364,7 +367,7 @@ function UserFormDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label htmlFor="usr-name">Name *</Label>
+              <Label htmlFor="usr-name">{t("Name *")}</Label>
               <Input
                 id="usr-name"
                 value={form.name}
@@ -373,7 +376,7 @@ function UserFormDialog({
               />
             </div>
             <div>
-              <Label htmlFor="usr-email">Email *</Label>
+              <Label htmlFor="usr-email">{t("Email *")}</Label>
               <Input
                 id="usr-email"
                 type="email"
@@ -386,7 +389,7 @@ function UserFormDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label htmlFor="usr-phone">Phone</Label>
+              <Label htmlFor="usr-phone">{t("Phone")}</Label>
               <Input
                 id="usr-phone"
                 value={form.phone}
@@ -396,14 +399,14 @@ function UserFormDialog({
               />
             </div>
             <div>
-              <Label>Role</Label>
+              <Label>{t("Role")}</Label>
               <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
                 <SelectTrigger className="mt-1 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {ROLES.map((r) => (
-                    <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>
+                    <SelectItem key={r.key} value={r.key}>{t(r.label)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -413,7 +416,7 @@ function UserFormDialog({
           {/* Password */}
           <div>
             <Label htmlFor="usr-password">
-              {isEdit ? "New Password (leave blank to keep current)" : "Password *"}
+              {isEdit ? t("New Password (leave blank to keep current)") : t("Password *")}
             </Label>
             <div className="relative mt-1">
               <KeyRound className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -422,7 +425,7 @@ function UserFormDialog({
                 type={showPassword ? "text" : "password"}
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
-                placeholder={isEdit ? "••••••••" : "Set a strong password"}
+                placeholder={isEdit ? "••••••••" : t("Set a strong password")}
                 className="pl-9"
                 autoComplete="new-password"
               />
@@ -431,15 +434,15 @@ function UserFormDialog({
                 onClick={() => setShowPassword((v) => !v)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground"
               >
-                {showPassword ? "Hide" : "Show"}
+                {showPassword ? t("Hide") : t("Show")}
               </button>
             </div>
           </div>
 
           <div className="flex items-center justify-between rounded-md border p-3">
             <div>
-              <Label htmlFor="usr-active" className="text-sm font-medium cursor-pointer">Active Account</Label>
-              <p className="text-xs text-muted-foreground">Inactive users cannot sign in</p>
+              <Label htmlFor="usr-active" className="text-sm font-medium cursor-pointer">{t("Active Account")}</Label>
+              <p className="text-xs text-muted-foreground">{t("Inactive users cannot sign in")}</p>
             </div>
             <Switch
               id="usr-active"
@@ -452,7 +455,7 @@ function UserFormDialog({
             <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
               <span className="inline-flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
-                Joined {fmtDate(user.createdAt)}
+                {t("Joined")} {fmtDate(user.createdAt)}
               </span>
               <span className="inline-flex items-center gap-1">
                 <Mail className="h-3 w-3" />
@@ -463,14 +466,14 @@ function UserFormDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
           {canUserManage() ? (
             <Button onClick={submit} disabled={saving}>
               {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {isEdit ? "Save Changes" : "Create User"}
+              {isEdit ? t("Save Changes") : t("Create User")}
             </Button>
           ) : (
-            <Button variant="secondary" onClick={() => onOpenChange(false)}>Close</Button>
+            <Button variant="secondary" onClick={() => onOpenChange(false)}>{t("Close")}</Button>
           )}
         </DialogFooter>
       </DialogContent>

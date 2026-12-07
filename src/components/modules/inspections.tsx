@@ -43,6 +43,7 @@ import {
 import { useNav } from "@/lib/nav-store"
 import { useApi, useCreate, apiPost, apiPut } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { cn } from "@/lib/utils"
 
 // ============================================================
@@ -64,6 +65,7 @@ export function InspectionsModule() {
 
 function InspectionsList() {
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const { goToInspection, goToCreateInspection } = useNav()
   const [statusFilter, setStatusFilter] = useState<string>("ALL")
   const [locationFilter, setLocationFilter] = useState<string>("ALL")
@@ -107,18 +109,18 @@ function InspectionsList() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Hygiene Inspections"
-        description="Create, assign, and track inspections across all facilities"
+        title={t("Hygiene Inspections")}
+        description={t("Create, assign, and track inspections across all facilities")}
         action={
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-              Refresh
+              {t("Refresh")}
             </Button>
             {can("inspections:create") && (
               <Button size="sm" onClick={goToCreateInspection}>
                 <Plus className="h-4 w-4 mr-2" />
-                Create Inspection
+                {t("Create Inspection")}
               </Button>
             )}
           </div>
@@ -126,47 +128,47 @@ function InspectionsList() {
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-        <KpiCard title="Total" value={kpis.total} icon={ClipboardCheck} accent="teal" />
-        <KpiCard title="Pending" value={kpis.pending} icon={Clock} accent="amber" />
-        <KpiCard title="In Progress" value={kpis.inProgress} icon={ListChecks} accent="violet" />
-        <KpiCard title="Awaiting Review" value={kpis.awaitingReview} icon={FileCheck2} accent="orange" />
-        <KpiCard title="Returned" value={kpis.returned} icon={AlertCircle} accent={kpis.returned > 0 ? "rose" : "default"} />
+        <KpiCard title={t("Total")} value={kpis.total} icon={ClipboardCheck} accent="teal" />
+        <KpiCard title={t("Pending")} value={kpis.pending} icon={Clock} accent="amber" />
+        <KpiCard title={t("In Progress")} value={kpis.inProgress} icon={ListChecks} accent="violet" />
+        <KpiCard title={t("Awaiting Review")} value={kpis.awaitingReview} icon={FileCheck2} accent="orange" />
+        <KpiCard title={t("Returned")} value={kpis.returned} icon={AlertCircle} accent={kpis.returned > 0 ? "rose" : "default"} />
       </div>
 
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row md:items-end gap-3">
             <div className="flex-1 min-w-0">
-              <Label className="text-xs text-muted-foreground">Search</Label>
+              <Label className="text-xs text-muted-foreground">{t("Search")}</Label>
               <Input
-                placeholder="Title, location, inspector…"
+                placeholder={t("Title, location, inspector…")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="mt-1"
               />
             </div>
             <div className="w-full md:w-48">
-              <Label className="text-xs text-muted-foreground">Status</Label>
+              <Label className="text-xs text-muted-foreground">{t("Status")}</Label>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="All statuses" />
+                  <SelectValue placeholder={t("All statuses")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All statuses</SelectItem>
+                  <SelectItem value="ALL">{t("All statuses")}</SelectItem>
                   {Object.entries(INSPECTION_STATUS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                    <SelectItem key={k} value={k}>{t(v)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="w-full md:w-56">
-              <Label className="text-xs text-muted-foreground">Location</Label>
+              <Label className="text-xs text-muted-foreground">{t("Location")}</Label>
               <Select value={locationFilter} onValueChange={setLocationFilter}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="All locations" />
+                  <SelectValue placeholder={t("All locations")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All locations</SelectItem>
+                  <SelectItem value="ALL">{t("All locations")}</SelectItem>
                   {(locations ?? []).map((l) => (
                     <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
                   ))}
@@ -187,8 +189,8 @@ function InspectionsList() {
             </div>
           ) : filtered.length === 0 ? (
             <EmptyState
-              title="No inspections found"
-              description="Adjust your filters or create a new inspection."
+              title={t("No inspections found")}
+              description={t("Adjust your filters or create a new inspection.")}
               icon={CircleDashed}
             />
           ) : (
@@ -196,12 +198,12 @@ function InspectionsList() {
               <Table>
                 <TableHeader className="sticky top-0 bg-card z-10">
                   <TableRow>
-                    <TableHead className="w-1/3">Title</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Inspector</TableHead>
-                    <TableHead>Scheduled</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Score</TableHead>
+                    <TableHead className="w-1/3">{t("Title")}</TableHead>
+                    <TableHead>{t("Location")}</TableHead>
+                    <TableHead>{t("Inspector")}</TableHead>
+                    <TableHead>{t("Scheduled")}</TableHead>
+                    <TableHead>{t("Status")}</TableHead>
+                    <TableHead className="text-right">{t("Score")}</TableHead>
                     <TableHead className="w-10"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -214,9 +216,9 @@ function InspectionsList() {
                     >
                       <TableCell className="font-medium max-w-72 truncate">{i.title}</TableCell>
                       <TableCell className="text-muted-foreground max-w-40 truncate">{i.location?.name ?? "—"}</TableCell>
-                      <TableCell className="text-muted-foreground max-w-32 truncate">{i.inspector?.name ?? "Unassigned"}</TableCell>
+                      <TableCell className="text-muted-foreground max-w-32 truncate">{i.inspector?.name ?? t("Unassigned")}</TableCell>
                       <TableCell className="text-muted-foreground">{fmtDate(i.scheduledDate)}</TableCell>
-                      <TableCell><StatusBadge status={i.status} /></TableCell>
+                      <TableCell><StatusBadge status={i.status} label={t(INSPECTION_STATUS[i.status] ?? i.status)} /></TableCell>
                       <TableCell className="text-right">
                         {typeof i.compliancePercent === "number" ? (
                           <span className={cn("font-semibold tabular-nums", complianceColor(i.compliancePercent))}>
@@ -263,15 +265,16 @@ function CreateInspectionDialog({ open, onOpenChange }: { open: boolean; onOpenC
 // Full-page create form (inspectMode === "create")
 function CreateInspectionForm() {
   const { selectInspection, setInspectMode } = useNav()
+  const { t } = useAppI18n()
   return (
     <div className="max-w-2xl mx-auto">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ClipboardList className="h-5 w-5 text-teal-600" />
-            Create New Inspection
+            {t("Create New Inspection")}
           </CardTitle>
-          <CardDescription>Schedule a new hygiene inspection against a template.</CardDescription>
+          <CardDescription>{t("Schedule a new hygiene inspection against a template.")}</CardDescription>
         </CardHeader>
         <CardContent>
           <CreateInspectionFormBody
@@ -289,6 +292,7 @@ function CreateInspectionForm() {
 
 function CreateInspectionFormBody({ onDone, embedded }: { onDone: () => void; embedded?: boolean }) {
   const { goToInspection } = useNav()
+  const { t } = useAppI18n()
   const [title, setTitle] = useState("")
   const [templateId, setTemplateId] = useState("")
   const [locationId, setLocationId] = useState("")
@@ -304,7 +308,7 @@ function CreateInspectionFormBody({ onDone, embedded }: { onDone: () => void; em
 
   const submit = async () => {
     if (!title || !templateId || !locationId || !scheduledDate) {
-      toast.error("Please fill in all required fields")
+      toast.error(t("Please fill in all required fields"))
       return
     }
     try {
@@ -326,27 +330,27 @@ function CreateInspectionFormBody({ onDone, embedded }: { onDone: () => void; em
     <div className={embedded ? "" : "space-y-4"}>
       {!embedded && (
         <DialogHeader>
-          <DialogTitle>Create New Inspection</DialogTitle>
-          <DialogDescription>Schedule a new hygiene inspection.</DialogDescription>
+          <DialogTitle>{t("Create New Inspection")}</DialogTitle>
+          <DialogDescription>{t("Schedule a new hygiene inspection.")}</DialogDescription>
         </DialogHeader>
       )}
       <div className="space-y-4">
         <div>
-          <Label htmlFor="title">Inspection Title</Label>
+          <Label htmlFor="title">{t("Inspection Title")}</Label>
           <Input
             id="title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Q4 Kitchen Hygiene Inspection"
+            placeholder={t("e.g. Q4 Kitchen Hygiene Inspection")}
             className="mt-1"
           />
         </div>
 
         <div>
-          <Label htmlFor="template">Template</Label>
+          <Label htmlFor="template">{t("Template")}</Label>
           <Select value={templateId} onValueChange={setTemplateId}>
             <SelectTrigger id="template" className="mt-1 w-full">
-              <SelectValue placeholder="Select a template" />
+              <SelectValue placeholder={t("Select a template")} />
             </SelectTrigger>
             <SelectContent>
               {(templates ?? []).filter((t) => t.isActive).map((t) => (
@@ -357,10 +361,10 @@ function CreateInspectionFormBody({ onDone, embedded }: { onDone: () => void; em
         </div>
 
         <div>
-          <Label htmlFor="location">Location</Label>
+          <Label htmlFor="location">{t("Location")}</Label>
           <Select value={locationId} onValueChange={setLocationId}>
             <SelectTrigger id="location" className="mt-1 w-full">
-              <SelectValue placeholder="Select a facility" />
+              <SelectValue placeholder={t("Select a facility")} />
             </SelectTrigger>
             <SelectContent>
               {(locations ?? []).map((l) => (
@@ -371,13 +375,13 @@ function CreateInspectionFormBody({ onDone, embedded }: { onDone: () => void; em
         </div>
 
         <div>
-          <Label htmlFor="inspector">Assign Inspector (optional)</Label>
+          <Label htmlFor="inspector">{t("Assign Inspector (optional)")}</Label>
           <Select value={inspectorId} onValueChange={setInspectorId}>
             <SelectTrigger id="inspector" className="mt-1 w-full">
-              <SelectValue placeholder="Leave unassigned" />
+              <SelectValue placeholder={t("Leave unassigned")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="NONE">Leave unassigned</SelectItem>
+              <SelectItem value="NONE">{t("Leave unassigned")}</SelectItem>
               {inspectors.map((u) => (
                 <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
               ))}
@@ -386,7 +390,7 @@ function CreateInspectionFormBody({ onDone, embedded }: { onDone: () => void; em
         </div>
 
         <div>
-          <Label htmlFor="scheduledDate">Scheduled Date</Label>
+          <Label htmlFor="scheduledDate">{t("Scheduled Date")}</Label>
           <Input
             id="scheduledDate"
             type="datetime-local"
@@ -399,19 +403,19 @@ function CreateInspectionFormBody({ onDone, embedded }: { onDone: () => void; em
 
       {!embedded && (
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onDone}>Cancel</Button>
+          <Button variant="outline" onClick={onDone}>{t("Cancel")}</Button>
           <Button onClick={submit} disabled={create.isPending}>
             {create.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Create
+            {t("Create")}
           </Button>
         </DialogFooter>
       )}
       {embedded && (
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onDone}>Cancel</Button>
+          <Button variant="outline" onClick={onDone}>{t("Cancel")}</Button>
           <Button onClick={submit} disabled={create.isPending}>
             {create.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Create Inspection
+            {t("Create Inspection")}
           </Button>
         </div>
       )}
@@ -426,6 +430,7 @@ function CreateInspectionFormBody({ onDone, embedded }: { onDone: () => void; em
 function InspectionDetail() {
   const { selectedInspectionId, selectInspection } = useNav()
   const { can, role } = usePermissions()
+  const { t } = useAppI18n()
   const { goToInspect } = useNav()
 
   const { data: inspection, isLoading, refetch } = useApi<Inspection>(
@@ -438,7 +443,7 @@ function InspectionDetail() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => selectInspection(null)}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back")}
         </Button>
         <Skeleton className="h-32" />
         <Skeleton className="h-64" />
@@ -450,9 +455,9 @@ function InspectionDetail() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => selectInspection(null)}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back")}
         </Button>
-        <EmptyState title="Inspection not found" description="It may have been deleted." icon={AlertCircle} />
+        <EmptyState title={t("Inspection not found")} description={t("It may have been deleted.")} icon={AlertCircle} />
       </div>
     )
   }
@@ -462,7 +467,7 @@ function InspectionDetail() {
   return (
     <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={() => selectInspection(null)}>
-        <ArrowLeft className="h-4 w-4 mr-2" /> Back to list
+        <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back to list")}
       </Button>
 
       <Card>
@@ -471,18 +476,18 @@ function InspectionDetail() {
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold tracking-tight">{inspection.title}</h1>
-                <StatusBadge status={inspection.status} />
+                <StatusBadge status={inspection.status} label={t(INSPECTION_STATUS[inspection.status] ?? inspection.status)} />
               </div>
               <div className="grid gap-2 sm:grid-cols-2 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1.5"><Building2 className="h-4 w-4" /> {inspection.location?.name ?? "—"}</span>
                 <span className="flex items-center gap-1.5"><FileText className="h-4 w-4" /> {inspection.template?.name ?? "—"}</span>
-                <span className="flex items-center gap-1.5"><UserIcon className="h-4 w-4" /> {inspection.inspector?.name ?? "Unassigned"}</span>
+                <span className="flex items-center gap-1.5"><UserIcon className="h-4 w-4" /> {inspection.inspector?.name ?? t("Unassigned")}</span>
                 <span className="flex items-center gap-1.5"><Calendar className="h-4 w-4" /> {fmtDate(inspection.scheduledDate)}</span>
               </div>
             </div>
             {typeof inspection.compliancePercent === "number" && (
               <div className="text-right">
-                <p className="text-xs text-muted-foreground">Compliance Score</p>
+                <p className="text-xs text-muted-foreground">{t("Compliance Score")}</p>
                 <p className={cn("text-3xl font-bold tabular-nums", complianceColor(inspection.compliancePercent))}>
                   {inspection.compliancePercent}%
                 </p>
@@ -501,10 +506,10 @@ function InspectionDetail() {
       {/* Tabs */}
       <Tabs defaultValue="overview">
         <TabsList className="w-full justify-start overflow-x-auto">
-          <TabsTrigger value="overview"><Eye className="h-4 w-4 mr-1" /> Overview</TabsTrigger>
-          <TabsTrigger value="checklist"><ListChecks className="h-4 w-4 mr-1" /> Checklist ({inspection.items?.length ?? 0})</TabsTrigger>
-          <TabsTrigger value="history"><HistoryIcon className="h-4 w-4 mr-1" /> History</TabsTrigger>
-          <TabsTrigger value="photos"><ImageIcon className="h-4 w-4 mr-1" /> Photos ({inspection.photos?.length ?? 0})</TabsTrigger>
+          <TabsTrigger value="overview"><Eye className="h-4 w-4 mr-1" /> {t("Overview")}</TabsTrigger>
+          <TabsTrigger value="checklist"><ListChecks className="h-4 w-4 mr-1" /> {t("Checklist")} ({inspection.items?.length ?? 0})</TabsTrigger>
+          <TabsTrigger value="history"><HistoryIcon className="h-4 w-4 mr-1" /> {t("History")}</TabsTrigger>
+          <TabsTrigger value="photos"><ImageIcon className="h-4 w-4 mr-1" /> {t("Photos")} ({inspection.photos?.length ?? 0})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -525,46 +530,47 @@ function InspectionDetail() {
 }
 
 function OverviewTab({ inspection }: { inspection: Inspection }) {
+  const { t } = useAppI18n()
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
-        <CardHeader className="pb-3"><CardTitle className="text-base">Inspection Details</CardTitle></CardHeader>
+        <CardHeader className="pb-3"><CardTitle className="text-base">{t("Inspection Details")}</CardTitle></CardHeader>
         <CardContent className="pt-0 space-y-2 text-sm">
-          <Row label="Title" value={inspection.title} />
-          <Row label="Status" value={<StatusBadge status={inspection.status} />} />
-          <Row label="Template" value={inspection.template?.name ?? "—"} />
-          <Row label="Location" value={inspection.location?.name ?? "—"} />
-          <Row label="Inspector" value={inspection.inspector?.name ?? "Unassigned"} />
-          <Row label="Created by" value={inspection.createdBy?.name ?? "—"} />
-          <Row label="Scheduled" value={fmtDate(inspection.scheduledDate)} />
-          <Row label="Completed" value={inspection.completedDate ? fmtDate(inspection.completedDate) : "—"} />
-          <Row label="Compliance" value={typeof inspection.compliancePercent === "number" ? `${inspection.compliancePercent}%` : "—"} />
+          <Row label={t("Title")} value={inspection.title} />
+          <Row label={t("Status")} value={<StatusBadge status={inspection.status} label={t(INSPECTION_STATUS[inspection.status] ?? inspection.status)} />} />
+          <Row label={t("Template")} value={inspection.template?.name ?? "—"} />
+          <Row label={t("Location")} value={inspection.location?.name ?? "—"} />
+          <Row label={t("Inspector")} value={inspection.inspector?.name ?? t("Unassigned")} />
+          <Row label={t("Created by")} value={inspection.createdBy?.name ?? "—"} />
+          <Row label={t("Scheduled")} value={fmtDate(inspection.scheduledDate)} />
+          <Row label={t("Completed")} value={inspection.completedDate ? fmtDate(inspection.completedDate) : "—"} />
+          <Row label={t("Compliance")} value={typeof inspection.compliancePercent === "number" ? `${inspection.compliancePercent}%` : "—"} />
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader className="pb-3"><CardTitle className="text-base">Review Notes</CardTitle></CardHeader>
+        <CardHeader className="pb-3"><CardTitle className="text-base">{t("Review Notes")}</CardTitle></CardHeader>
         <CardContent className="pt-0 space-y-3 text-sm">
           {inspection.declineReason && (
             <div className="rounded-md bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 p-3">
-              <p className="text-xs font-semibold text-rose-700 dark:text-rose-400 mb-1 flex items-center gap-1"><XCircle className="h-3 w-3" /> Decline Reason</p>
+              <p className="text-xs font-semibold text-rose-700 dark:text-rose-400 mb-1 flex items-center gap-1"><XCircle className="h-3 w-3" /> {t("Decline Reason")}</p>
               <p className="text-sm">{inspection.declineReason}</p>
             </div>
           )}
           {inspection.reviewComments && (
             <div className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-3">
-              <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1 flex items-center gap-1"><MessageSquare className="h-3 w-3" /> Review Comments</p>
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1 flex items-center gap-1"><MessageSquare className="h-3 w-3" /> {t("Review Comments")}</p>
               <p className="text-sm">{inspection.reviewComments}</p>
             </div>
           )}
           {inspection.correctionNotes && (
             <div className="rounded-md bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-900/50 p-3">
-              <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 mb-1 flex items-center gap-1"><ClipboardCheck className="h-3 w-3" /> Correction Notes</p>
+              <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 mb-1 flex items-center gap-1"><ClipboardCheck className="h-3 w-3" /> {t("Correction Notes")}</p>
               <p className="text-sm">{inspection.correctionNotes}</p>
             </div>
           )}
           {!inspection.declineReason && !inspection.reviewComments && !inspection.correctionNotes && (
-            <EmptyState title="No review notes" description="Notes will appear here once reviewers add comments." icon={CircleDashed} />
+            <EmptyState title={t("No review notes")} description={t("Notes will appear here once reviewers add comments.")} icon={CircleDashed} />
           )}
         </CardContent>
       </Card>
@@ -582,9 +588,10 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 function HistoryTab({ inspection }: { inspection: Inspection }) {
+  const { t } = useAppI18n()
   const history = inspection.history ?? []
   if (history.length === 0) {
-    return <EmptyState title="No history" description="Status changes will appear here." icon={HistoryIcon} />
+    return <EmptyState title={t("No history")} description={t("Status changes will appear here.")} icon={HistoryIcon} />
   }
   return (
     <Card>
@@ -595,11 +602,11 @@ function HistoryTab({ inspection }: { inspection: Inspection }) {
               <li key={h.id} className="ml-4">
                 <span className="absolute -left-[7px] mt-1.5 h-3.5 w-3.5 rounded-full bg-teal-500 ring-4 ring-background" />
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <StatusBadge status={h.toStatus} />
-                  {h.fromStatus && <span className="text-xs text-muted-foreground">from {INSPECTION_STATUS[h.fromStatus] ?? h.fromStatus}</span>}
+                  <StatusBadge status={h.toStatus} label={t(INSPECTION_STATUS[h.toStatus] ?? h.toStatus)} />
+                  {h.fromStatus && <span className="text-xs text-muted-foreground">{t("from")} {t(INSPECTION_STATUS[h.fromStatus] ?? h.fromStatus)}</span>}
                   <span className="text-xs text-muted-foreground ml-auto">{fmtDateTime(h.timestamp)}</span>
                 </div>
-                {h.user && <p className="text-xs text-muted-foreground mt-0.5">by {h.user.name}</p>}
+                {h.user && <p className="text-xs text-muted-foreground mt-0.5">{t("by")} {h.user.name}</p>}
                 {h.comments && <p className="text-sm mt-1 rounded-md bg-muted/50 px-2 py-1">{h.comments}</p>}
               </li>
             ))}
@@ -611,16 +618,17 @@ function HistoryTab({ inspection }: { inspection: Inspection }) {
 }
 
 function PhotosTab({ inspection }: { inspection: Inspection }) {
+  const { t } = useAppI18n()
   const photos = inspection.photos ?? []
   if (photos.length === 0) {
-    return <EmptyState title="No photos" description="Photos attached to this inspection will appear here." icon={Camera} />
+    return <EmptyState title={t("No photos")} description={t("Photos attached to this inspection will appear here.")} icon={Camera} />
   }
   return (
     <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
       {photos.map((p) => (
         <Card key={p.id} className="overflow-hidden">
           <div className="aspect-square bg-muted">
-            <img src={p.imageUrl} alt={p.caption ?? "Inspection photo"} className="h-full w-full object-cover" />
+            <img src={p.imageUrl} alt={p.caption ?? t("Inspection photo")} className="h-full w-full object-cover" />
           </div>
           {p.caption && (
             <CardContent className="p-2">
@@ -634,9 +642,10 @@ function PhotosTab({ inspection }: { inspection: Inspection }) {
 }
 
 function ChecklistTab({ inspection, readOnly }: { inspection: Inspection; readOnly?: boolean }) {
+  const { t } = useAppI18n()
   const items = inspection.items ?? []
   if (items.length === 0) {
-    return <EmptyState title="No checklist items" description="This inspection has no template items." icon={ListChecks} />
+    return <EmptyState title={t("No checklist items")} description={t("This inspection has no template items.")} icon={ListChecks} />
   }
   return (
     <Card>
@@ -652,6 +661,7 @@ function ChecklistTab({ inspection, readOnly }: { inspection: Inspection; readOn
 }
 
 function ChecklistItemRow({ item, index, readOnly }: { item: InspectionItem; index: number; readOnly?: boolean }) {
+  const { t } = useAppI18n()
   const tpl = item.templateItem
   const response = item.response
   const severity = item.severity
@@ -660,16 +670,16 @@ function ChecklistItemRow({ item, index, readOnly }: { item: InspectionItem; ind
       <div className="flex items-start gap-2">
         <span className="text-xs font-semibold text-muted-foreground mt-0.5">#{index + 1}</span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{tpl?.question ?? "Untitled item"}</p>
+          <p className="text-sm font-medium">{tpl?.question ?? t("Untitled item")}</p>
           {tpl?.category && <p className="text-xs text-muted-foreground mt-0.5">{tpl.category.name}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            {response && <StatusBadge status={response} label={RESPONSE_LABELS[response] ?? response} />}
-            {severity && <StatusBadge status={severity} label={SEVERITY_LABELS[severity] ?? severity} />}
+            {response && <StatusBadge status={response} label={t(RESPONSE_LABELS[response] ?? response)} />}
+            {severity && <StatusBadge status={severity} label={t(SEVERITY_LABELS[severity] ?? severity)} />}
           </div>
           {item.comments && <p className="text-xs text-muted-foreground mt-2 rounded-md bg-muted/40 p-2">{item.comments}</p>}
           {item.correctiveRecommendation && (
             <p className="text-xs text-amber-700 dark:text-amber-400 mt-1.5">
-              <span className="font-semibold">Recommendation:</span> {item.correctiveRecommendation}
+              <span className="font-semibold">{t("Recommendation:")}</span> {item.correctiveRecommendation}
             </p>
           )}
         </div>
@@ -690,6 +700,7 @@ function InspectionActions({
   onInspect: () => void
 }) {
   const { can, role } = usePermissions()
+  const { t } = useAppI18n()
   const [declineOpen, setDeclineOpen] = useState(false)
   const [returnOpen, setReturnOpen] = useState(false)
   const [assignOpen, setAssignOpen] = useState(false)
@@ -705,10 +716,10 @@ function InspectionActions({
     setSubmitting(true)
     try {
       await apiPut(`/api/inspections/${inspection.id}`, { status, ...extra })
-      toast.success(`Inspection ${status.toLowerCase().replace(/_/g, " ")}`)
+      toast.success(`${t("Inspection")} ${t(INSPECTION_STATUS[status] ?? status.toLowerCase().replace(/_/g, " "))}`)
       onChanged()
     } catch (e) {
-      toast.error((e as Error).message || "Action failed")
+      toast.error((e as Error).message || t("Action failed"))
     } finally {
       setSubmitting(false)
     }
@@ -720,63 +731,63 @@ function InspectionActions({
   if (status === "PENDING" && can("inspections:assign")) {
     buttons.push(
       <Button key="assign" size="sm" onClick={() => setAssignOpen(true)} disabled={submitting}>
-        <UserIcon className="h-4 w-4 mr-1" /> Assign Inspector
+        <UserIcon className="h-4 w-4 mr-1" /> {t("Assign Inspector")}
       </Button>,
     )
   }
   if (status === "ASSIGNED" && can("inspections:accept")) {
     buttons.push(
       <Button key="accept" size="sm" onClick={() => doTransition("ACCEPTED")} disabled={submitting}>
-        <ThumbsUp className="h-4 w-4 mr-1" /> Accept
+        <ThumbsUp className="h-4 w-4 mr-1" /> {t("Accept")}
       </Button>,
     )
   }
   if (status === "ASSIGNED" && can("inspections:decline")) {
     buttons.push(
       <Button key="decline" size="sm" variant="outline" onClick={() => setDeclineOpen(true)} disabled={submitting}>
-        <XCircle className="h-4 w-4 mr-1" /> Decline
+        <XCircle className="h-4 w-4 mr-1" /> {t("Decline")}
       </Button>,
     )
   }
   if (status === "ACCEPTED" && can("inspections:start")) {
     buttons.push(
       <Button key="start" size="sm" onClick={onInspect} disabled={submitting}>
-        <ArrowRightCircle className="h-4 w-4 mr-1" /> Start Inspection
+        <ArrowRightCircle className="h-4 w-4 mr-1" /> {t("Start Inspection")}
       </Button>,
     )
   }
   if (status === "SUBMITTED" && can("inspections:approve")) {
     buttons.push(
       <Button key="approve" size="sm" onClick={() => doTransition("APPROVED")} disabled={submitting}>
-        <CheckCircle className="h-4 w-4 mr-1" /> Approve
+        <CheckCircle className="h-4 w-4 mr-1" /> {t("Approve")}
       </Button>,
     )
   }
   if (status === "SUBMITTED" && can("inspections:return")) {
     buttons.push(
       <Button key="return" size="sm" variant="outline" onClick={() => setReturnOpen(true)} disabled={submitting}>
-        <RotateCcw className="h-4 w-4 mr-1" /> Return
+        <RotateCcw className="h-4 w-4 mr-1" /> {t("Return")}
       </Button>,
     )
   }
   if (status === "APPROVED" && can("inspections:close")) {
     buttons.push(
       <Button key="close" size="sm" onClick={() => doTransition("CLOSED")} disabled={submitting}>
-        <Lock className="h-4 w-4 mr-1" /> Close
+        <Lock className="h-4 w-4 mr-1" /> {t("Close")}
       </Button>,
     )
   }
   if (status === "CLOSED" && can("inspections:reopen") && role === "ADMIN") {
     buttons.push(
       <Button key="reopen" size="sm" variant="outline" onClick={() => doTransition("UNDER_REVIEW")} disabled={submitting}>
-        <RotateCcw className="h-4 w-4 mr-1" /> Reopen
+        <RotateCcw className="h-4 w-4 mr-1" /> {t("Reopen")}
       </Button>,
     )
   }
   if (status === "RETURNED" && can("inspections:submit")) {
     buttons.push(
       <Button key="correct" size="sm" onClick={onInspect} disabled={submitting}>
-        <ArrowRightCircle className="h-4 w-4 mr-1" /> Correct &amp; Resubmit
+        <ArrowRightCircle className="h-4 w-4 mr-1" /> {t("Correct & Resubmit")}
       </Button>,
     )
   }
@@ -793,14 +804,14 @@ function InspectionActions({
       <Dialog open={assignOpen} onOpenChange={setAssignOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Assign Inspector</DialogTitle>
-            <DialogDescription>Choose an inspector to take on this inspection.</DialogDescription>
+            <DialogTitle>{t("Assign Inspector")}</DialogTitle>
+            <DialogDescription>{t("Choose an inspector to take on this inspection.")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <Label htmlFor="assign-select">Inspector</Label>
+            <Label htmlFor="assign-select">{t("Inspector")}</Label>
             <Select value={assignInspectorId} onValueChange={setAssignInspectorId}>
               <SelectTrigger id="assign-select" className="w-full">
-                <SelectValue placeholder="Select inspector" />
+                <SelectValue placeholder={t("Select inspector")} />
               </SelectTrigger>
               <SelectContent>
                 {inspectors.map((u) => (
@@ -810,7 +821,7 @@ function InspectionActions({
             </Select>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAssignOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setAssignOpen(false)}>{t("Cancel")}</Button>
             <Button
               disabled={!assignInspectorId || submitting}
               onClick={async () => {
@@ -819,7 +830,7 @@ function InspectionActions({
                 setAssignInspectorId("")
               }}
             >
-              {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Assign
+              {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} {t("Assign")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -829,19 +840,19 @@ function InspectionActions({
       <AlertDialog open={declineOpen} onOpenChange={setDeclineOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Decline this inspection?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Decline this inspection?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Please provide a reason. The inspection will be returned to the supervisor.
+              {t("Please provide a reason. The inspection will be returned to the supervisor.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <Textarea
             value={declineReason}
             onChange={(e) => setDeclineReason(e.target.value)}
-            placeholder="Reason for declining…"
+            placeholder={t("Reason for declining…")}
             className="mt-2 min-h-24"
           />
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDeclineReason("")}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setDeclineReason("")}>{t("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={!declineReason || submitting}
               onClick={async () => {
@@ -850,7 +861,7 @@ function InspectionActions({
                 setDeclineReason("")
               }}
             >
-              {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Confirm Decline
+              {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} {t("Confirm Decline")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -860,17 +871,17 @@ function InspectionActions({
       <Dialog open={returnOpen} onOpenChange={setReturnOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Return for corrections</DialogTitle>
-            <DialogDescription>Review comments are required.</DialogDescription>
+            <DialogTitle>{t("Return for corrections")}</DialogTitle>
+            <DialogDescription>{t("Review comments are required.")}</DialogDescription>
           </DialogHeader>
           <Textarea
             value={reviewComments}
             onChange={(e) => setReviewComments(e.target.value)}
-            placeholder="What needs correcting? Be specific…"
+            placeholder={t("What needs correcting? Be specific…")}
             className="min-h-28"
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReturnOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setReturnOpen(false)}>{t("Cancel")}</Button>
             <Button
               disabled={!reviewComments || submitting}
               onClick={async () => {
@@ -879,7 +890,7 @@ function InspectionActions({
                 setReviewComments("")
               }}
             >
-              {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Return
+              {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} {t("Return")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -902,6 +913,7 @@ interface FormItemState {
 
 function InspectionForm() {
   const { selectedInspectionId, selectInspection, setInspectMode } = useNav()
+  const { t } = useAppI18n()
   const { data: inspection, isLoading, refetch } = useApi<Inspection>(
     ["inspections", "form", selectedInspectionId ?? ""],
     `/api/inspections/${selectedInspectionId}`,
@@ -934,7 +946,7 @@ function InspectionForm() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => { selectInspection(null); setInspectMode(null) }}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back")}
         </Button>
         <Skeleton className="h-32" />
         <Skeleton className="h-96" />
@@ -946,9 +958,9 @@ function InspectionForm() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => { selectInspection(null); setInspectMode(null) }}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back")}
         </Button>
-        <EmptyState title="Inspection not found" description="It may have been deleted." icon={AlertCircle} />
+        <EmptyState title={t("Inspection not found")} description={t("It may have been deleted.")} icon={AlertCircle} />
       </div>
     )
   }
@@ -977,9 +989,9 @@ function InspectionForm() {
     setSaving(true)
     try {
       await apiPut(`/api/inspections/${inspection.id}`, buildPayload("DRAFT"))
-      toast.success("Draft saved")
+      toast.success(t("Draft saved"))
     } catch (e) {
-      toast.error((e as Error).message || "Failed to save draft")
+      toast.error((e as Error).message || t("Failed to save draft"))
     } finally {
       setSaving(false)
     }
@@ -988,22 +1000,22 @@ function InspectionForm() {
   const submit = async () => {
     const unanswered = items.filter((i) => !i.response)
     if (unanswered.length > 0) {
-      toast.error(`${unanswered.length} item(s) still need a response`)
+      toast.error(`${unanswered.length} ${t("item(s) still need a response")}`)
       return
     }
     const missingSeverity = items.some((i) => i.response === "NON_COMPLIANT" && !i.severity)
     if (missingSeverity) {
-      toast.error("All non-compliant items require a severity")
+      toast.error(t("All non-compliant items require a severity"))
       return
     }
     setSubmitting(true)
     try {
       await apiPut(`/api/inspections/${inspection.id}`, buildPayload("SUBMITTED"))
-      toast.success("Inspection submitted for review")
+      toast.success(t("Inspection submitted for review"))
       selectInspection(null)
       setInspectMode(null)
     } catch (e) {
-      toast.error((e as Error).message || "Failed to submit")
+      toast.error((e as Error).message || t("Failed to submit"))
     } finally {
       setSubmitting(false)
     }
@@ -1015,7 +1027,7 @@ function InspectionForm() {
       const form = new FormData()
       form.append("file", file)
       const res = await fetch("/api/upload", { method: "POST", body: form })
-      if (!res.ok) throw new Error("Upload failed")
+      if (!res.ok) throw new Error(t("Upload failed"))
       const json = await res.json()
       // Persist the photo record against the inspection (and optional item)
       await apiPost(`/api/inspections/${inspection.id}/photos`, {
@@ -1024,10 +1036,10 @@ function InspectionForm() {
         caption: file.name,
         type: "EVIDENCE",
       })
-      toast.success("Photo uploaded")
+      toast.success(t("Photo uploaded"))
       refetch()
     } catch (e) {
-      toast.error((e as Error).message || "Photo upload failed")
+      toast.error((e as Error).message || t("Photo upload failed"))
     } finally {
       setUploadingItemId(null)
     }
@@ -1037,16 +1049,16 @@ function InspectionForm() {
     <div className="space-y-4 max-w-3xl mx-auto">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={() => { selectInspection(null); setInspectMode(null) }}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back")}
         </Button>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={saveDraft} disabled={saving || submitting}>
             {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-            Save Draft
+            {t("Save Draft")}
           </Button>
           <Button size="sm" onClick={submit} disabled={saving || submitting}>
             {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-            Submit for Review
+            {t("Submit for Review")}
           </Button>
         </div>
       </div>
@@ -1059,14 +1071,14 @@ function InspectionForm() {
               <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
                 <MapPin className="h-3.5 w-3.5" /> {inspection.location?.name ?? "—"}
               </p>
-              <p className="text-xs text-muted-foreground mt-1">Template: {inspection.template?.name ?? "—"}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t("Template")}: {inspection.template?.name ?? "—"}</p>
             </div>
-            <StatusBadge status={inspection.status} />
+            <StatusBadge status={inspection.status} label={t(INSPECTION_STATUS[inspection.status] ?? inspection.status)} />
           </div>
           <div className="mt-4 space-y-1">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Progress</span>
-              <span className="font-medium">{completed} of {total} items</span>
+              <span className="text-muted-foreground">{t("Progress")}</span>
+              <span className="font-medium">{completed} {t("of")} {total} {t("items")}</span>
             </div>
             <Progress value={progressPct} className="h-2" />
           </div>
@@ -1077,7 +1089,7 @@ function InspectionForm() {
         <Card className="border-rose-200 bg-rose-50/60 dark:border-rose-900/60 dark:bg-rose-950/20">
           <CardContent className="p-4">
             <p className="text-sm font-semibold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
-              <ShieldAlert className="h-4 w-4" /> Returned for Corrections
+              <ShieldAlert className="h-4 w-4" /> {t("Returned for Corrections")}
             </p>
             <p className="text-sm mt-1">{inspection.reviewComments}</p>
           </CardContent>
@@ -1087,7 +1099,7 @@ function InspectionForm() {
       {/* Checklist items */}
       <div className="space-y-3">
         {items.length === 0 ? (
-          <EmptyState title="No checklist items" description="This template has no items to fill in." icon={ListChecks} />
+          <EmptyState title={t("No checklist items")} description={t("This template has no items to fill in.")} icon={ListChecks} />
         ) : (
           items.map((it, idx) => {
             const tpl = inspection.items?.find((x) => x.id === it.id)?.templateItem
@@ -1097,7 +1109,7 @@ function InspectionForm() {
                   <div>
                     <p className="text-sm font-medium">
                       <span className="text-muted-foreground mr-1.5">#{idx + 1}</span>
-                      {tpl?.question ?? "Untitled item"}
+                      {tpl?.question ?? t("Untitled item")}
                     </p>
                     {tpl?.category && (
                       <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground mt-1.5">
@@ -1107,7 +1119,7 @@ function InspectionForm() {
                   </div>
 
                   <div>
-                    <Label className="text-xs text-muted-foreground">Response</Label>
+                    <Label className="text-xs text-muted-foreground">{t("Response")}</Label>
                     <RadioGroup
                       value={it.response ?? ""}
                       onValueChange={(v) => update(it.id, { response: v })}
@@ -1124,7 +1136,7 @@ function InspectionForm() {
                           )}
                         >
                           <RadioGroupItem value={k} id={`${it.id}-${k}`} />
-                          <span>{v}</span>
+                          <span>{t(v)}</span>
                         </label>
                       ))}
                     </RadioGroup>
@@ -1133,27 +1145,27 @@ function InspectionForm() {
                   {it.response === "NON_COMPLIANT" && (
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <Label className="text-xs text-muted-foreground">Severity</Label>
+                        <Label className="text-xs text-muted-foreground">{t("Severity")}</Label>
                         <Select
                           value={it.severity ?? ""}
                           onValueChange={(v) => update(it.id, { severity: v })}
                         >
                           <SelectTrigger className="mt-1.5 w-full min-h-11">
-                            <SelectValue placeholder="Select severity" />
+                            <SelectValue placeholder={t("Select severity")} />
                           </SelectTrigger>
                           <SelectContent>
                             {Object.entries(SEVERITY_LABELS).map(([k, v]) => (
-                              <SelectItem key={k} value={k}>{v}</SelectItem>
+                              <SelectItem key={k} value={k}>{t(v)}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground">Corrective Recommendation</Label>
+                        <Label className="text-xs text-muted-foreground">{t("Corrective Recommendation")}</Label>
                         <Input
                           value={it.correctiveRecommendation}
                           onChange={(e) => update(it.id, { correctiveRecommendation: e.target.value })}
-                          placeholder="Recommended corrective action…"
+                          placeholder={t("Recommended corrective action…")}
                           className="mt-1.5 min-h-11"
                         />
                       </div>
@@ -1161,17 +1173,17 @@ function InspectionForm() {
                   )}
 
                   <div>
-                    <Label className="text-xs text-muted-foreground">Comments</Label>
+                    <Label className="text-xs text-muted-foreground">{t("Comments")}</Label>
                     <Textarea
                       value={it.comments}
                       onChange={(e) => update(it.id, { comments: e.target.value })}
-                      placeholder="Observations, evidence, context…"
+                      placeholder={t("Observations, evidence, context…")}
                       className="mt-1.5 min-h-20"
                     />
                   </div>
 
                   <div>
-                    <Label className="text-xs text-muted-foreground">Photo Evidence</Label>
+                    <Label className="text-xs text-muted-foreground">{t("Photo Evidence")}</Label>
                     <div className="mt-1.5 flex items-center gap-2">
                       <label className="inline-flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm cursor-pointer hover:bg-accent/40 transition-colors min-h-11">
                         {uploadingItemId === it.id ? (
@@ -1179,7 +1191,7 @@ function InspectionForm() {
                         ) : (
                           <Camera className="h-4 w-4" />
                         )}
-                        <span>{uploadingItemId === it.id ? "Uploading…" : "Upload Photo"}</span>
+                        <span>{uploadingItemId === it.id ? t("Uploading…") : t("Upload Photo")}</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -1208,12 +1220,12 @@ function InspectionForm() {
       <Card>
         <CardContent className="p-4 space-y-3">
           <div>
-            <Label htmlFor="correctionNotes" className="text-xs text-muted-foreground">Submission Notes (optional)</Label>
+            <Label htmlFor="correctionNotes" className="text-xs text-muted-foreground">{t("Submission Notes (optional)")}</Label>
             <Textarea
               id="correctionNotes"
               value={correctionNotes}
               onChange={(e) => setCorrectionNotes(e.target.value)}
-              placeholder="Summary or context for the reviewer…"
+              placeholder={t("Summary or context for the reviewer…")}
               className="mt-1.5 min-h-20"
             />
           </div>
@@ -1221,11 +1233,11 @@ function InspectionForm() {
           <div className="flex flex-wrap gap-2 justify-end">
             <Button variant="outline" onClick={saveDraft} disabled={saving || submitting}>
               {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-              Save Draft
+              {t("Save Draft")}
             </Button>
             <Button onClick={submit} disabled={saving || submitting}>
               {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-              Submit for Review
+              {t("Submit for Review")}
             </Button>
           </div>
         </CardContent>

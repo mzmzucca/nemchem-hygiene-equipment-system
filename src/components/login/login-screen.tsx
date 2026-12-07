@@ -19,10 +19,15 @@ import {
 } from "lucide-react"
 import {
   loginDictionaries,
-  LOGIN_LANG_STORAGE_KEY,
   type LoginKey,
   type LoginLang,
 } from "@/lib/i18n/login-dictionaries"
+import {
+  getLangSnapshot,
+  getServerLangSnapshot as getServerLang,
+  setStoredLang,
+  subscribeLang,
+} from "@/lib/i18n/lang-store"
 
 /**
  * Full-screen authentication screen for NemChem.
@@ -37,53 +42,11 @@ import {
  * logic is duplicated. No demo credentials are shown on this screen.
  */
 
-/* ---------------- i18n (shares storage with the landing page) -------------- */
-
-function readPreferredLang(): LoginLang {
-  if (typeof window === "undefined") return "pt"
-  try {
-    const param = new URLSearchParams(window.location.search).get("lang")
-    if (param === "en" || param === "pt") return param
-    const stored = window.localStorage.getItem(LOGIN_LANG_STORAGE_KEY)
-    if (stored === "en" || stored === "pt") return stored
-  } catch {
-    // storage unavailable — fall through to default
-  }
-  return "pt"
-}
-
-const langListeners = new Set<() => void>()
-let clientLang: LoginLang | null = null
-
-function subscribeLang(onChange: () => void) {
-  langListeners.add(onChange)
-  window.addEventListener("storage", onChange)
-  return () => {
-    langListeners.delete(onChange)
-    window.removeEventListener("storage", onChange)
-  }
-}
-
-function getLangSnapshot(): LoginLang {
-  if (clientLang === null) clientLang = readPreferredLang()
-  return clientLang
-}
-
-function getServerLang(): LoginLang {
-  return "pt"
-}
+/* ---------------- i18n (shares the app-wide language store) ---------------- */
 
 function useLoginLang() {
   const lang = useSyncExternalStore(subscribeLang, getLangSnapshot, getServerLang)
-  const setLang = useCallback((next: LoginLang) => {
-    clientLang = next
-    try {
-      window.localStorage.setItem(LOGIN_LANG_STORAGE_KEY, next)
-    } catch {
-      // ignore
-    }
-    langListeners.forEach((notify) => notify())
-  }, [])
+  const setLang = useCallback((next: LoginLang) => setStoredLang(next), [])
   const t = useCallback(
     (key: LoginKey) => {
       const dict = loginDictionaries[lang] as Record<string, string>

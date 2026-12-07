@@ -3,6 +3,7 @@
 import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
+import { getLangSnapshot } from "@/lib/i18n/lang-store"
 
 /**
  * Triggers a CSV download from the /api/export endpoint.
@@ -31,9 +32,9 @@ export function ExportButton({
       a.click()
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
-      toast.success(`${label} downloaded`)
+      toast.success(getLangSnapshot() === "pt" ? `${label} descarregado` : `${label} downloaded`)
     } catch {
-      toast.error("Export failed")
+      toast.error(getLangSnapshot() === "pt" ? "Falha na exportação" : "Export failed")
     }
   }
 

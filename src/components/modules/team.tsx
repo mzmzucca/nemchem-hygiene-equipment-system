@@ -18,6 +18,7 @@ import {
 } from "@/components/shared"
 import { useApi } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { useNav } from "@/lib/nav-store"
 import { INSPECTION_STATUS, complianceColor } from "@/lib/labels"
 import type { User, Inspection } from "@/lib/types"
@@ -35,6 +36,7 @@ interface InspectorStat {
 
 export function TeamModule() {
   const { can } = usePermissions()
+  const { t, lang } = useAppI18n()
   const { goToInspection } = useNav()
   const [selectedInspectorId, setSelectedInspectorId] = useState<string | null>(null)
 
@@ -89,34 +91,34 @@ export function TeamModule() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Team Performance"
-        description="Inspector leaderboard with completed work, average scores and compliance rates"
+        title={t("Team Performance")}
+        description={t("Inspector leaderboard with completed work, average scores and compliance rates")}
         action={
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-            Refresh
+            {t("Refresh")}
           </Button>
         }
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-        <KpiCard title="Total Inspectors" value={kpis.total} icon={Users} accent="teal" />
-        <KpiCard title="Avg Team Score" value={`${kpis.avgScore}%`} icon={TrendingUp} accent={kpis.avgScore >= 85 ? "emerald" : kpis.avgScore >= 70 ? "amber" : "rose"} />
-        <KpiCard title="Top Performer" value={kpis.top?.user.name.split(" ")[0] ?? "—"} icon={Trophy} accent="violet" hint={kpis.top ? `${kpis.top.avgScore}% avg` : ""} />
-        <KpiCard title="This Month" value={kpis.monthInsps} icon={ClipboardCheck} accent="amber" hint="Inspections scheduled" />
+        <KpiCard title={t("Total Inspectors")} value={kpis.total} icon={Users} accent="teal" />
+        <KpiCard title={t("Avg Team Score")} value={`${kpis.avgScore}%`} icon={TrendingUp} accent={kpis.avgScore >= 85 ? "emerald" : kpis.avgScore >= 70 ? "amber" : "rose"} />
+        <KpiCard title={t("Top Performer")} value={kpis.top?.user.name.split(" ")[0] ?? "—"} icon={Trophy} accent="violet" hint={kpis.top ? `${kpis.top.avgScore}% ${t("avg")}` : ""} />
+        <KpiCard title={t("This Month")} value={kpis.monthInsps} icon={ClipboardCheck} accent="amber" hint={t("Inspections scheduled")} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Inspections Completed per Inspector</CardTitle>
-            <CardDescription className="text-xs">Completed vs total assigned inspections</CardDescription>
+            <CardTitle className="text-base">{t("Inspections Completed per Inspector")}</CardTitle>
+            <CardDescription className="text-xs">{t("Completed vs total assigned inspections")}</CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
             {isLoading ? (
               <Skeleton className="h-72" />
             ) : chartData.length === 0 ? (
-              <EmptyState title="No data" icon={ClipboardCheck} />
+              <EmptyState title={t("No data")} icon={ClipboardCheck} />
             ) : (
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
@@ -126,8 +128,8 @@ export function TeamModule() {
                     <YAxis tick={{ fontSize: 12 }} />
                     <Tooltip contentStyle={{ borderRadius: 8 }} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="completed" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} name="Completed" />
-                    <Bar dataKey="total" stackId="b" fill="#0d9488" radius={[6, 6, 0, 0]} name="Total Assigned" />
+                    <Bar dataKey="completed" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} name={t("Completed")} />
+                    <Bar dataKey="total" stackId="b" fill="#0d9488" radius={[6, 6, 0, 0]} name={t("Total Assigned")} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -137,8 +139,8 @@ export function TeamModule() {
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Top Performers</CardTitle>
-            <CardDescription className="text-xs">Ranked by average compliance score</CardDescription>
+            <CardTitle className="text-base">{t("Top Performers")}</CardTitle>
+            <CardDescription className="text-xs">{t("Ranked by average compliance score")}</CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
             {isLoading ? (
@@ -146,7 +148,7 @@ export function TeamModule() {
                 {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16" />)}
               </div>
             ) : stats.length === 0 ? (
-              <EmptyState title="No inspectors" icon={Users} />
+              <EmptyState title={t("No inspectors")} icon={Users} />
             ) : (
               <div className="space-y-2">
                 {stats.slice(0, 5).map((s, idx) => (
@@ -171,7 +173,7 @@ export function TeamModule() {
                     </Avatar>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{s.user.name}</p>
-                      <p className="text-[10px] text-muted-foreground">{s.completed} completed · {s.total} total</p>
+                      <p className="text-[10px] text-muted-foreground">{s.completed} {t("completed")} · {s.total} {t("total")}</p>
                     </div>
                     <div className="text-right">
                       <p className={cn("text-sm font-bold", complianceColor(s.avgScore))}>{s.avgScore}%</p>
@@ -189,8 +191,8 @@ export function TeamModule() {
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Inspector Leaderboard</CardTitle>
-          <CardDescription className="text-xs">Click an inspector to view their recent inspections</CardDescription>
+          <CardTitle className="text-base">{t("Inspector Leaderboard")}</CardTitle>
+          <CardDescription className="text-xs">{t("Click an inspector to view their recent inspections")}</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -198,19 +200,19 @@ export function TeamModule() {
               {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12" />)}
             </div>
           ) : stats.length === 0 ? (
-            <EmptyState title="No inspectors" description="No inspector users found." icon={Users} />
+            <EmptyState title={t("No inspectors")} description={t("No inspector users found.")} icon={Users} />
           ) : (
             <div className="max-h-96 overflow-y-auto">
               <table className="w-full text-xs">
                 <thead className="bg-muted/50 sticky top-0">
                   <tr>
-                    <th className="text-left p-3 font-medium">Inspector</th>
-                    <th className="text-right p-3 font-medium">Completed</th>
-                    <th className="text-right p-3 font-medium">Avg Score</th>
-                    <th className="text-right p-3 font-medium">Pending</th>
-                    <th className="text-right p-3 font-medium">Returned</th>
-                    <th className="text-right p-3 font-medium">Compliance Rate</th>
-                    <th className="text-right p-3 font-medium">View</th>
+                    <th className="text-left p-3 font-medium">{t("Inspector")}</th>
+                    <th className="text-right p-3 font-medium">{t("Completed")}</th>
+                    <th className="text-right p-3 font-medium">{t("Avg Score")}</th>
+                    <th className="text-right p-3 font-medium">{t("Pending")}</th>
+                    <th className="text-right p-3 font-medium">{t("Returned")}</th>
+                    <th className="text-right p-3 font-medium">{t("Compliance Rate")}</th>
+                    <th className="text-right p-3 font-medium">{t("View")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -224,7 +226,7 @@ export function TeamModule() {
                         <div className="flex items-center gap-2">
                           {idx === 0 && <Trophy className="h-3.5 w-3.5 text-amber-500" />}
                           <span className="font-medium">{s.user.name}</span>
-                          <StatusBadge status={s.user.role} />
+                          <StatusBadge status={s.user.role} label={t(s.user.role)} />
                         </div>
                       </td>
                       <td className="p-3 text-right font-semibold">{s.completed}</td>
@@ -270,14 +272,14 @@ export function TeamModule() {
                       {selected.user.name.slice(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                  {selected.user.name}'s Recent Inspections
+                  {lang === "pt" ? `Inspecções recentes de ${selected.user.name}` : `${selected.user.name}'s Recent Inspections`}
                 </CardTitle>
                 <CardDescription className="text-xs mt-0.5">
-                  {selected.completed} completed · {selected.pending} pending · {selected.avgScore}% avg
+                  {selected.completed} {t("completed")} · {selected.pending} {t("pending")} · {selected.avgScore}% {t("avg")}
                 </CardDescription>
               </div>
               <Button variant="ghost" size="sm" onClick={() => setSelectedInspectorId(null)}>
-                Close
+                {t("Close")}
               </Button>
             </div>
           </CardHeader>
@@ -302,7 +304,7 @@ export function TeamModule() {
                           {i.compliancePercent}%
                         </span>
                       )}
-                      <StatusBadge status={i.status} label={INSPECTION_STATUS[i.status] ?? i.status} />
+                      <StatusBadge status={i.status} label={t(INSPECTION_STATUS[i.status] ?? i.status)} />
                     </div>
                   </div>
                 </button>

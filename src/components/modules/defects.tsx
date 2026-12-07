@@ -26,11 +26,13 @@ import { DEFECT_STATUS, SEVERITY_LABELS } from "@/lib/labels"
 import { useNav } from "@/lib/nav-store"
 import { useApi } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { ExportButton } from "@/components/export-button"
 import { cn } from "@/lib/utils"
 
 export function DefectsModule() {
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const { goToLocation } = useNav()
   const [statusFilter, setStatusFilter] = useState<string>("ALL")
   const [severityFilter, setSeverityFilter] = useState<string>("ALL")
@@ -76,75 +78,75 @@ export function DefectsModule() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Defects & Non-compliance"
-        description="Track observed defects and verify their resolution across all facilities"
+        title={t("Defects & Non-compliance")}
+        description={t("Track observed defects and verify their resolution across all facilities")}
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-              Refresh
+              {t("Refresh")}
             </Button>
-            <ExportButton type="inspections" label="Export" filename={`defects-${new Date().toISOString().split("T")[0]}.csv`} />
+            <ExportButton type="inspections" label={t("Export")} filename={`defects-${new Date().toISOString().split("T")[0]}.csv`} />
           </div>
         }
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-        <KpiCard title="Total" value={kpis.total} icon={AlertTriangle} accent="orange" />
-        <KpiCard title="Open" value={kpis.open} icon={Clock} accent="amber" />
-        <KpiCard title="In Progress" value={kpis.inProgress} icon={Wrench} accent="violet" />
-        <KpiCard title="Escalated" value={kpis.escalated} icon={ArrowUpCircle} accent={kpis.escalated > 0 ? "rose" : "default"} />
-        <KpiCard title="Resolved" value={kpis.resolved} icon={CheckCircle2} accent="emerald" />
+        <KpiCard title={t("Total")} value={kpis.total} icon={AlertTriangle} accent="orange" />
+        <KpiCard title={t("Open")} value={kpis.open} icon={Clock} accent="amber" />
+        <KpiCard title={t("In Progress")} value={kpis.inProgress} icon={Wrench} accent="violet" />
+        <KpiCard title={t("Escalated")} value={kpis.escalated} icon={ArrowUpCircle} accent={kpis.escalated > 0 ? "rose" : "default"} />
+        <KpiCard title={t("Resolved")} value={kpis.resolved} icon={CheckCircle2} accent="emerald" />
       </div>
 
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row md:items-end gap-3">
             <div className="flex-1 min-w-0">
-              <Label className="text-xs text-muted-foreground">Search</Label>
+              <Label className="text-xs text-muted-foreground">{t("Search")}</Label>
               <Input
-                placeholder="Title, location, responsible person…"
+                placeholder={t("Title, location, responsible person…")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="mt-1"
               />
             </div>
             <div className="w-full md:w-44">
-              <Label className="text-xs text-muted-foreground">Severity</Label>
+              <Label className="text-xs text-muted-foreground">{t("Severity")}</Label>
               <Select value={severityFilter} onValueChange={setSeverityFilter}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="All severities" />
+                  <SelectValue placeholder={t("All severities")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All severities</SelectItem>
+                  <SelectItem value="ALL">{t("All severities")}</SelectItem>
                   {Object.entries(SEVERITY_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                    <SelectItem key={k} value={k}>{t(v)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="w-full md:w-44">
-              <Label className="text-xs text-muted-foreground">Status</Label>
+              <Label className="text-xs text-muted-foreground">{t("Status")}</Label>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="All statuses" />
+                  <SelectValue placeholder={t("All statuses")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All statuses</SelectItem>
+                  <SelectItem value="ALL">{t("All statuses")}</SelectItem>
                   {Object.entries(DEFECT_STATUS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                    <SelectItem key={k} value={k}>{t(v)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="w-full md:w-56">
-              <Label className="text-xs text-muted-foreground">Location</Label>
+              <Label className="text-xs text-muted-foreground">{t("Location")}</Label>
               <Select value={locationFilter} onValueChange={setLocationFilter}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="All locations" />
+                  <SelectValue placeholder={t("All locations")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All locations</SelectItem>
+                  <SelectItem value="ALL">{t("All locations")}</SelectItem>
                   {(locations ?? []).map((l) => (
                     <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
                   ))}
@@ -165,8 +167,8 @@ export function DefectsModule() {
             </div>
           ) : filtered.length === 0 ? (
             <EmptyState
-              title="No defects found"
-              description="Adjust your filters — defects are created from inspection non-compliance findings."
+              title={t("No defects found")}
+              description={t("Adjust your filters — defects are created from inspection non-compliance findings.")}
               icon={CircleDashed}
             />
           ) : (
@@ -174,13 +176,13 @@ export function DefectsModule() {
               <Table>
                 <TableHeader className="sticky top-0 bg-card z-10">
                   <TableRow>
-                    <TableHead className="w-1/3">Title</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Severity</TableHead>
-                    <TableHead>Responsible</TableHead>
-                    <TableHead>Deadline</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead className="w-1/3">{t("Title")}</TableHead>
+                    <TableHead>{t("Location")}</TableHead>
+                    <TableHead>{t("Category")}</TableHead>
+                    <TableHead>{t("Severity")}</TableHead>
+                    <TableHead>{t("Responsible")}</TableHead>
+                    <TableHead>{t("Deadline")}</TableHead>
+                    <TableHead>{t("Status")}</TableHead>
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
@@ -199,14 +201,14 @@ export function DefectsModule() {
                         {d.category?.name ?? "—"}
                       </TableCell>
                       <TableCell>
-                        <StatusBadge status={d.severity} label={SEVERITY_LABELS[d.severity] ?? d.severity} />
+                        <StatusBadge status={d.severity} label={t(SEVERITY_LABELS[d.severity] ?? d.severity)} />
                       </TableCell>
                       <TableCell className="text-sm">
-                        {d.responsiblePerson ?? <span className="text-muted-foreground italic">Unassigned</span>}
+                        {d.responsiblePerson ?? <span className="text-muted-foreground italic">{t("Unassigned")}</span>}
                       </TableCell>
                       <TableCell className="text-sm">{fmtDate(d.resolutionDeadline)}</TableCell>
                       <TableCell>
-                        <StatusBadge status={d.status} label={DEFECT_STATUS[d.status] ?? d.status} />
+                        <StatusBadge status={d.status} label={t(DEFECT_STATUS[d.status] ?? d.status)} />
                       </TableCell>
                       <TableCell>
                         <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -240,13 +242,14 @@ function DefectDetailDialog({
   onJumpLocation: (id: string) => void
   canManage: boolean
 }) {
+  const { t } = useAppI18n()
   return (
     <Dialog open={!!defect} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="text-lg">{defect?.title}</DialogTitle>
           <DialogDescription>
-            Defect / non-compliance record — review description, resolution and timeline.
+            {t("Defect / non-compliance record — review description, resolution and timeline.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -255,8 +258,8 @@ function DefectDetailDialog({
             <div className="space-y-4 pr-2">
               {/* Badges */}
               <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge status={defect.severity} label={SEVERITY_LABELS[defect.severity] ?? defect.severity} />
-                <StatusBadge status={defect.status} label={DEFECT_STATUS[defect.status] ?? defect.status} />
+                <StatusBadge status={defect.severity} label={t(SEVERITY_LABELS[defect.severity] ?? defect.severity)} />
+                <StatusBadge status={defect.status} label={t(DEFECT_STATUS[defect.status] ?? defect.status)} />
                 {defect.category && (
                   <span className="text-xs px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
                     {defect.category.name}
@@ -267,7 +270,7 @@ function DefectDetailDialog({
               {/* Description */}
               <div>
                 <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                  <FileText className="h-3 w-3" /> Description
+                  <FileText className="h-3 w-3" /> {t("Description")}
                 </p>
                 <p className="text-sm whitespace-pre-wrap">{defect.description}</p>
               </div>
@@ -276,10 +279,10 @@ function DefectDetailDialog({
 
               {/* Meta grid */}
               <div className="grid grid-cols-2 gap-3">
-                <MetaItem icon={MapPin} label="Location" value={defect.location?.name ?? "—"} />
-                <MetaItem icon={UserIcon} label="Responsible" value={defect.responsiblePerson ?? "Unassigned"} />
-                <MetaItem icon={Calendar} label="Deadline" value={fmtDate(defect.resolutionDeadline)} />
-                <MetaItem icon={Calendar} label="Reported" value={fmtDate(defect.createdAt)} />
+                <MetaItem icon={MapPin} label={t("Location")} value={defect.location?.name ?? "—"} />
+                <MetaItem icon={UserIcon} label={t("Responsible")} value={defect.responsiblePerson ?? t("Unassigned")} />
+                <MetaItem icon={Calendar} label={t("Deadline")} value={fmtDate(defect.resolutionDeadline)} />
+                <MetaItem icon={Calendar} label={t("Reported")} value={fmtDate(defect.createdAt)} />
               </div>
 
               {/* Resolution notes */}
@@ -288,7 +291,7 @@ function DefectDetailDialog({
                   <Separator />
                   <div>
                     <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                      <CheckCircle2 className="h-3 w-3" /> Resolution Notes
+                      <CheckCircle2 className="h-3 w-3" /> {t("Resolution Notes")}
                     </p>
                     <p className="text-sm whitespace-pre-wrap">{defect.resolutionNotes}</p>
                   </div>
@@ -299,22 +302,22 @@ function DefectDetailDialog({
               <Separator />
               <div>
                 <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide flex items-center gap-1">
-                  <HistoryIcon className="h-3 w-3" /> Timeline
+                  <HistoryIcon className="h-3 w-3" /> {t("Timeline")}
                 </p>
                 <div className="space-y-3">
                   <TimelineItem
-                    label="Reported"
+                    label={t("Reported")}
                     date={defect.createdAt}
                     done
                   />
                   <TimelineItem
-                    label="Resolution Deadline"
+                    label={t("Resolution Deadline")}
                     date={defect.resolutionDeadline}
                     done={!!defect.resolutionDeadline}
                     overdue={!!defect.resolutionDeadline && new Date(defect.resolutionDeadline) < new Date() && defect.status !== "RESOLVED"}
                   />
                   <TimelineItem
-                    label="Resolved"
+                    label={t("Resolved")}
                     date={defect.resolvedAt}
                     done={!!defect.resolvedAt}
                   />
@@ -327,7 +330,7 @@ function DefectDetailDialog({
                   <Separator />
                   <div className="flex items-center gap-2 text-sm">
                     <ShieldAlert className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-muted-foreground">Linked inspection:</span>
+                    <span className="text-muted-foreground">{t("Linked inspection:")}</span>
                     <span className="font-medium">{defect.inspection.title}</span>
                   </div>
                 </>
@@ -340,10 +343,10 @@ function DefectDetailDialog({
           {defect?.locationId && (
             <Button variant="outline" size="sm" onClick={() => onJumpLocation(defect.locationId!)}>
               <MapPin className="h-4 w-4 mr-2" />
-              View Location
+              {t("View Location")}
             </Button>
           )}
-          <Button size="sm" onClick={onClose}>Close</Button>
+          <Button size="sm" onClick={onClose}>{t("Close")}</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -373,6 +376,7 @@ function TimelineItem({
   done?: boolean
   overdue?: boolean
 }) {
+  const { t } = useAppI18n()
   return (
     <div className="flex items-center gap-3">
       <div
@@ -392,7 +396,7 @@ function TimelineItem({
         <p className="text-sm font-medium">{label}</p>
         <p className="text-xs text-muted-foreground">
           {date ? fmtDateTime(date) : "—"}
-          {overdue && " · Overdue"}
+          {overdue && ` · ${t("Overdue")}`}
         </p>
       </div>
     </div>

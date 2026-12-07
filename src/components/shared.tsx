@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils"
 import { statusColor } from "@/lib/labels"
+import { getLangSnapshot } from "@/lib/i18n/lang-store"
 import { Card, CardContent } from "@/components/ui/card"
 import type { LucideIcon } from "lucide-react"
 
@@ -77,14 +78,20 @@ export function EmptyState({ title, description, icon: Icon }: { title: string; 
   )
 }
 
+// Dates follow the active language (pt default, en for English) — the lang
+// store is module-level so both helpers stay callable outside React context.
+function dateLocale(): string {
+  return getLangSnapshot() === "pt" ? "pt-PT" : "en-GB"
+}
+
 export function fmtDate(d?: string | Date | null) {
   if (!d) return "—"
   const date = typeof d === "string" ? new Date(d) : d
-  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+  return date.toLocaleDateString(dateLocale(), { day: "2-digit", month: "short", year: "numeric" })
 }
 
 export function fmtDateTime(d?: string | Date | null) {
   if (!d) return "—"
   const date = typeof d === "string" ? new Date(d) : d
-  return date.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+  return date.toLocaleString(dateLocale(), { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
 }

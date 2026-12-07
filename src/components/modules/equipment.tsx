@@ -33,6 +33,7 @@ import {
 } from "@/components/shared"
 import { usePermissions } from "@/hooks/use-permissions"
 import { useApi, useCreate, useUpdate, useDelete } from "@/hooks/use-api"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { useNav } from "@/lib/nav-store"
 import { cn } from "@/lib/utils"
 
@@ -182,13 +183,14 @@ function sumYear(row: MonthlyConsumptionEntry): number {
 // Main module
 // ============================================================
 export function EquipmentModule() {
+  const { t } = useAppI18n()
   const [tab, setTab] = useState<"installed" | "dispensers" | "consumables">("installed")
 
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Equipment & Inventory"
-        description="Hygiene dispenser catalog, consumable compatibility and field-installed equipment at customer locations."
+        title={t("Equipment & Inventory")}
+        description={t("Hygiene dispenser catalog, consumable compatibility and field-installed equipment at customer locations.")}
       />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
@@ -196,15 +198,15 @@ export function EquipmentModule() {
           <TabsList className="w-max">
             <TabsTrigger value="installed">
               <Boxes className="h-4 w-4 mr-1.5" />
-              Installed Equipment
+              {t("Installed Equipment")}
             </TabsTrigger>
             <TabsTrigger value="dispensers">
               <Layers className="h-4 w-4 mr-1.5" />
-              Dispenser Catalog
+              {t("Dispenser Catalog")}
             </TabsTrigger>
             <TabsTrigger value="consumables">
               <Package className="h-4 w-4 mr-1.5" />
-              Consumable Catalog
+              {t("Consumable Catalog")}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -228,6 +230,7 @@ export function EquipmentModule() {
 // ============================================================
 function InstalledEquipmentTab() {
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const { goToLocation } = useNav()
   const canManage = can("equipment:manage")
 
@@ -310,32 +313,32 @@ function InstalledEquipmentTab() {
       {/* KPI row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <KpiCard
-          title="Total Equipment Units"
+          title={t("Total Equipment Units")}
           value={totalUnits.toLocaleString()}
           icon={Boxes}
           accent="teal"
-          hint="Sum of quantities across all records"
+          hint={t("Sum of quantities across all records")}
         />
         <KpiCard
-          title="Total Locations"
+          title={t("Total Locations")}
           value={totalLocations}
           icon={MapPin}
           accent="emerald"
-          hint="With installed equipment"
+          hint={t("With installed equipment")}
         />
         <KpiCard
-          title="Dispenser Types in Use"
+          title={t("Dispenser Types in Use")}
           value={dispenserTypesInUse}
           icon={Layers}
           accent="violet"
-          hint="Distinct catalog types"
+          hint={t("Distinct catalog types")}
         />
         <KpiCard
-          title="Avg Units / Location"
+          title={t("Avg Units / Location")}
           value={avgUnitsPerLoc}
           icon={Activity}
           accent="amber"
-          hint="Mean deployment density"
+          hint={t("Mean deployment density")}
         />
       </div>
 
@@ -344,25 +347,25 @@ function InstalledEquipmentTab() {
         <CardContent className="p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Search</Label>
+              <Label className="text-xs">{t("Search")}</Label>
               <div className="relative">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="Dispenser or location..."
+                  placeholder={t("Dispenser or location...")}
                   className="pl-8"
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Location</Label>
+              <Label className="text-xs">{t("Location")}</Label>
               <Select value={locationId} onValueChange={setLocationId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="All locations" />
+                  <SelectValue placeholder={t("All locations")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All locations</SelectItem>
+                  <SelectItem value="ALL">{t("All locations")}</SelectItem>
                   {locations?.map((l) => (
                     <SelectItem key={l.id} value={l.id}>
                       {l.name} ({l.code})
@@ -372,13 +375,13 @@ function InstalledEquipmentTab() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Dispenser category</Label>
+              <Label className="text-xs">{t("Dispenser category")}</Label>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="All categories" />
+                  <SelectValue placeholder={t("All categories")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All categories</SelectItem>
+                  <SelectItem value="ALL">{t("All categories")}</SelectItem>
                   {categories.map((c) => (
                     <SelectItem key={c} value={c}>{c}</SelectItem>
                   ))}
@@ -394,7 +397,7 @@ function InstalledEquipmentTab() {
                 disabled={isFetching}
               >
                 <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-                Refresh
+                {t("Refresh")}
               </Button>
               {canManage && (
                 <Button
@@ -403,7 +406,7 @@ function InstalledEquipmentTab() {
                   onClick={() => { setEditTarget(null); setAddOpen(true) }}
                 >
                   <Plus className="h-4 w-4 mr-2" />
-                  Add Equipment
+                  {t("Add Equipment")}
                 </Button>
               )}
             </div>
@@ -414,9 +417,9 @@ function InstalledEquipmentTab() {
       {/* Table */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Installed Equipment</CardTitle>
+          <CardTitle className="text-base">{t("Installed Equipment")}</CardTitle>
           <CardDescription className="text-xs">
-            {equipment.length} records — click a row to view dispenser details and consumption history
+            {equipment.length} {t("records — click a row to view dispenser details and consumption history")}
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -429,21 +432,21 @@ function InstalledEquipmentTab() {
           ) : equipment.length === 0 ? (
             <EmptyState
               icon={Boxes}
-              title="No equipment installed"
-              description="Adjust filters or add new equipment at a location."
+              title={t("No equipment installed")}
+              description={t("Adjust filters or add new equipment at a location.")}
             />
           ) : (
             <div className="max-h-96 overflow-y-auto rounded-md border mx-4 mb-4">
               <Table>
                 <TableHeader className="sticky top-0 bg-background z-10">
                   <TableRow>
-                    <TableHead>Dispenser</TableHead>
-                    <TableHead className="w-16">Code</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead className="text-right">Quantity</TableHead>
-                    <TableHead>Activation</TableHead>
-                    {canManage && <TableHead className="w-24 text-right">Actions</TableHead>}
+                    <TableHead>{t("Dispenser")}</TableHead>
+                    <TableHead className="w-16">{t("Code")}</TableHead>
+                    <TableHead>{t("Category")}</TableHead>
+                    <TableHead>{t("Location")}</TableHead>
+                    <TableHead className="text-right">{t("Quantity")}</TableHead>
+                    <TableHead>{t("Activation")}</TableHead>
+                    {canManage && <TableHead className="w-24 text-right">{t("Actions")}</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -479,7 +482,7 @@ function InstalledEquipmentTab() {
                               size="icon"
                               className="h-8 w-8"
                               onClick={() => setDetailTarget(e)}
-                              title="View details"
+                              title={t("View details")}
                             >
                               <Eye className="h-4 w-4" />
                             </Button>
@@ -488,7 +491,7 @@ function InstalledEquipmentTab() {
                               size="icon"
                               className="h-8 w-8"
                               onClick={() => { setEditTarget(e); setAddOpen(true) }}
-                              title="Edit"
+                              title={t("Edit")}
                             >
                               <Pencil className="h-4 w-4" />
                             </Button>
@@ -497,7 +500,7 @@ function InstalledEquipmentTab() {
                               size="icon"
                               className="h-8 w-8 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                               onClick={() => setDeleteTarget(e)}
-                              title="Remove"
+                              title={t("Remove")}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -538,22 +541,22 @@ function InstalledEquipmentTab() {
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => { if (!o) setDeleteTarget(null) }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove equipment?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Remove equipment?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete{" "}
+              {t("This will permanently delete")}{" "}
               <span className="font-semibold">{deleteTarget?.dispenser.name}</span>
-              {" "}({deleteTarget?.quantity} units) from{" "}
-              <span className="font-semibold">{deleteTarget?.location.name}</span>.
-              Its monthly consumption history will also be removed.
+              {" "}({deleteTarget?.quantity} {t("units")}) {t("from")}{" "}
+              <span className="font-semibold">{deleteTarget?.location.name}</span>.{" "}
+              {t("Its monthly consumption history will also be removed.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               className="bg-rose-600 text-white hover:bg-rose-700"
             >
-              Remove
+              {t("Remove")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -590,6 +593,7 @@ function EquipmentFormDialog({
   onSubmit: (data: EquipmentFormValues) => void
   submitting: boolean
 }) {
+  const { t } = useAppI18n()
   const [form, setForm] = useState<EquipmentFormValues>(EMPTY_FORM)
   const [errors, setErrors] = useState<Partial<Record<keyof EquipmentFormValues, string>>>({})
   const [syncedId, setSyncedId] = useState<string | null>(null)
@@ -614,10 +618,10 @@ function EquipmentFormDialog({
 
   const handleSubmit = () => {
     const errs: Partial<Record<keyof EquipmentFormValues, string>> = {}
-    if (!form.dispenserId) errs.dispenserId = "Select a dispenser"
-    if (!form.locationId) errs.locationId = "Select a location"
+    if (!form.dispenserId) errs.dispenserId = t("Select a dispenser")
+    if (!form.locationId) errs.locationId = t("Select a location")
     const qty = Number(form.quantity)
-    if (!Number.isFinite(qty) || qty < 1) errs.quantity = "Must be ≥ 1"
+    if (!Number.isFinite(qty) || qty < 1) errs.quantity = t("Must be ≥ 1")
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
     onSubmit(form)
@@ -629,25 +633,25 @@ function EquipmentFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editTarget ? "Edit Equipment" : "Add Installed Equipment"}</DialogTitle>
+          <DialogTitle>{editTarget ? t("Edit Equipment") : t("Add Installed Equipment")}</DialogTitle>
           <DialogDescription>
             {editTarget
-              ? "Update the dispenser, location, quantity or notes."
-              : "Register a dispenser installation at a customer location."}
+              ? t("Update the dispenser, location, quantity or notes.")
+              : t("Register a dispenser installation at a customer location.")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-1.5">
             <Label htmlFor="dispenserId">
-              Dispenser <span className="text-rose-600">*</span>
+              {t("Dispenser")} <span className="text-rose-600">*</span>
             </Label>
             <Select
               value={form.dispenserId}
               onValueChange={(v) => setForm((f) => ({ ...f, dispenserId: v }))}
             >
               <SelectTrigger id="dispenserId">
-                <SelectValue placeholder="Select dispenser type" />
+                <SelectValue placeholder={t("Select dispenser type")} />
               </SelectTrigger>
               <SelectContent className="max-h-72">
                 {dispensers.map((d) => (
@@ -670,7 +674,7 @@ function EquipmentFormDialog({
                 </Badge>
                 <Badge variant="outline" className="text-xs">
                   <PackageCheck className="h-3 w-3 mr-1" />
-                  {selectedDispenser.consumables.length} compatible
+                  {selectedDispenser.consumables.length} {t("compatible")}
                 </Badge>
               </div>
             )}
@@ -678,14 +682,14 @@ function EquipmentFormDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="locationId">
-              Location <span className="text-rose-600">*</span>
+              {t("Location")} <span className="text-rose-600">*</span>
             </Label>
             <Select
               value={form.locationId}
               onValueChange={(v) => setForm((f) => ({ ...f, locationId: v }))}
             >
               <SelectTrigger id="locationId">
-                <SelectValue placeholder="Select customer location" />
+                <SelectValue placeholder={t("Select customer location")} />
               </SelectTrigger>
               <SelectContent className="max-h-72">
                 {locations.map((l) => (
@@ -703,7 +707,7 @@ function EquipmentFormDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="quantity">
-                Quantity <span className="text-rose-600">*</span>
+                {t("Quantity")} <span className="text-rose-600">*</span>
               </Label>
               <Input
                 id="quantity"
@@ -717,7 +721,7 @@ function EquipmentFormDialog({
               )}
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Type preview</Label>
+              <Label className="text-xs">{t("Type preview")}</Label>
               <div className="flex items-center h-9 text-sm text-muted-foreground">
                 {selectedDispenser
                   ? `${selectedDispenser.code} — ${selectedDispenser.name}`
@@ -727,21 +731,21 @@ function EquipmentFormDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="notes">Notes</Label>
+            <Label htmlFor="notes">{t("Notes")}</Label>
             <Textarea
               id="notes"
               value={form.notes}
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-              placeholder="Optional installation notes (location within facility, mounting, etc.)"
+              placeholder={t("Optional installation notes (location within facility, mounting, etc.)")}
               rows={3}
             />
           </div>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Saving..." : editTarget ? "Save changes" : "Add equipment"}
+            {submitting ? t("Saving...") : editTarget ? t("Save changes") : t("Add equipment")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -762,6 +766,7 @@ function EquipmentDetailDialog({
   canManage: boolean
   goToLocation: (id: string) => void
 }) {
+  const { t } = useAppI18n()
   const { data, isLoading, isFetching } = useApi<EquipmentDetail | null>(
     ["equipment", target?.id ?? ""],
     `/api/equipment/${target?.id ?? ""}`,
@@ -786,8 +791,8 @@ function EquipmentDetailDialog({
             )}
           </DialogTitle>
           <DialogDescription>
-            Installed at <span className="font-medium text-foreground">{target?.location.name}</span>
-            {" "}· {target?.quantity} unit(s)
+            {t("Installed at")} <span className="font-medium text-foreground">{target?.location.name}</span>
+            {" "}· {target?.quantity} {t("unit(s)")}
           </DialogDescription>
         </DialogHeader>
 
@@ -797,7 +802,7 @@ function EquipmentDetailDialog({
             <Skeleton className="h-32 w-full" />
           </div>
         ) : !detail ? (
-          <EmptyState icon={Boxes} title="Equipment not found" />
+          <EmptyState icon={Boxes} title={t("Equipment not found")} />
         ) : (
           <div className="overflow-y-auto pr-1 -mr-1 space-y-4">
             {/* Header card — dispenser info */}
@@ -823,21 +828,21 @@ function EquipmentDetailDialog({
                 </div>
                 <Separator />
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                  <InfoTile label="Quantity" value={String(detail.quantity)} />
+                  <InfoTile label={t("Quantity")} value={String(detail.quantity)} />
                   <InfoTile
-                    label="Location"
+                    label={t("Location")}
                     value={detail.location.name}
                     hint={detail.location.city ?? undefined}
                     action={canManage ? () => goToLocation(detail.locationId) : undefined}
                   />
-                  <InfoTile label="Facility" value={detail.location.facilityType} />
-                  <InfoTile label="Installed" value={fmtDate(detail.createdAt)} />
+                  <InfoTile label={t("Facility")} value={detail.location.facilityType} />
+                  <InfoTile label={t("Installed")} value={fmtDate(detail.createdAt)} />
                 </div>
                 {detail.notes && (
                   <>
                     <Separator />
                     <div className="space-y-1">
-                      <p className="text-xs font-medium text-muted-foreground">Notes</p>
+                      <p className="text-xs font-medium text-muted-foreground">{t("Notes")}</p>
                       <p className="text-sm whitespace-pre-wrap">{detail.notes}</p>
                     </div>
                   </>
@@ -850,13 +855,13 @@ function EquipmentDetailDialog({
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <PackageCheck className="h-4 w-4 text-emerald-600" />
-                  Compatible Consumables
+                  {t("Compatible Consumables")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-0">
                 {detail.compatibleConsumables.length === 0 ? (
                   <p className="text-xs text-muted-foreground py-2">
-                    This dispenser has no registered consumables (e.g. electric hand dryers).
+                    {t("This dispenser has no registered consumables (e.g. electric hand dryers).")}
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
@@ -880,30 +885,30 @@ function EquipmentDetailDialog({
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Activity className="h-4 w-4 text-amber-600" />
-                  Monthly Consumption History
+                  {t("Monthly Consumption History")}
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  {detail.consumption.length} record(s) — per consumable per year
+                  {detail.consumption.length} {t("record(s) — per consumable per year")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="pt-0">
                 {detail.consumption.length === 0 ? (
                   <EmptyState
                     icon={CalendarDays}
-                    title="No consumption recorded"
-                    description="Monthly consumption tracking will appear here once visits start reporting usage."
+                    title={t("No consumption recorded")}
+                    description={t("Monthly consumption tracking will appear here once visits start reporting usage.")}
                   />
                 ) : (
                   <div className="max-h-64 overflow-y-auto rounded-md border">
                     <Table>
                       <TableHeader className="sticky top-0 bg-background">
                         <TableRow>
-                          <TableHead>Year</TableHead>
-                          <TableHead>Consumable</TableHead>
+                          <TableHead>{t("Year")}</TableHead>
+                          <TableHead>{t("Consumable")}</TableHead>
                           {MONTHS.map((m) => (
-                            <TableHead key={m} className="text-center text-xs px-2">{m}</TableHead>
+                            <TableHead key={m} className="text-center text-xs px-2">{t(m)}</TableHead>
                           ))}
-                          <TableHead className="text-right">Total</TableHead>
+                          <TableHead className="text-right">{t("Total")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -955,17 +960,17 @@ function EquipmentDetailDialog({
             <>
               <Button variant="outline" size="sm" onClick={() => onEdit(target)}>
                 <Pencil className="h-4 w-4 mr-1.5" />
-                Edit
+                {t("Edit")}
               </Button>
               <Button variant="outline" size="sm" className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40" onClick={() => onDelete(target)}>
                 <Trash2 className="h-4 w-4 mr-1.5" />
-                Remove
+                {t("Remove")}
               </Button>
             </>
           )}
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
             <X className="h-4 w-4 mr-1" />
-            Close
+            {t("Close")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1004,6 +1009,7 @@ function InfoTile({
 // Tab 2 — Dispenser Catalog
 // ============================================================
 function DispenserCatalogTab() {
+  const { t } = useAppI18n()
   const [category, setCategory] = useState<string>("ALL")
 
   const { data, isLoading, refetch, isFetching } = useApi<DispenserCatalogItem[]>(
@@ -1026,25 +1032,25 @@ function DispenserCatalogTab() {
       {/* KPI row */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <KpiCard
-          title="Total Dispenser Types"
+          title={t("Total Dispenser Types")}
           value={dispensers.length}
           icon={Layers}
           accent="teal"
-          hint="D01 - D27 catalog"
+          hint={t("D01 - D27 catalog")}
         />
         <KpiCard
-          title="Categories"
+          title={t("Categories")}
           value={categories.length}
           icon={Tag}
           accent="violet"
-          hint="Functional groups"
+          hint={t("Functional groups")}
         />
         <KpiCard
-          title="Compatible Consumables"
+          title={t("Compatible Consumables")}
           value={dispensers.reduce((s, d) => s + d.consumables.length, 0)}
           icon={PackageCheck}
           accent="emerald"
-          hint="Compatibility links"
+          hint={t("Compatibility links")}
         />
       </div>
 
@@ -1053,13 +1059,13 @@ function DispenserCatalogTab() {
         <CardContent className="p-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
-              <Label className="text-xs whitespace-nowrap">Category:</Label>
+              <Label className="text-xs whitespace-nowrap">{t("Category:")}</Label>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger className="w-48">
-                  <SelectValue placeholder="All categories" />
+                  <SelectValue placeholder={t("All categories")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All categories</SelectItem>
+                  <SelectItem value="ALL">{t("All categories")}</SelectItem>
                   {categories.map((c) => (
                     <SelectItem key={c} value={c}>{c}</SelectItem>
                   ))}
@@ -1069,7 +1075,7 @@ function DispenserCatalogTab() {
             <div className="flex-1" />
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-              Refresh
+              {t("Refresh")}
             </Button>
           </div>
         </CardContent>
@@ -1083,7 +1089,7 @@ function DispenserCatalogTab() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState icon={Layers} title="No dispensers" description="No dispensers match the selected category." />
+        <EmptyState icon={Layers} title={t("No dispensers")} description={t("No dispensers match the selected category.")} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((d) => (
@@ -1096,6 +1102,7 @@ function DispenserCatalogTab() {
 }
 
 function DispenserCard({ dispenser }: { dispenser: DispenserCatalogItem }) {
+  const { t } = useAppI18n()
   return (
     <Card className="overflow-hidden hover:shadow-md transition-shadow">
       <CardHeader className="pb-3">
@@ -1120,7 +1127,7 @@ function DispenserCard({ dispenser }: { dispenser: DispenserCatalogItem }) {
           </span>
           <span className="inline-flex items-center gap-1 text-muted-foreground">
             <Building2 className="h-3.5 w-3.5" />
-            {dispenser.installationsCount} installation(s)
+            {dispenser.installationsCount} {t("installation(s)")}
           </span>
         </div>
 
@@ -1129,11 +1136,11 @@ function DispenserCard({ dispenser }: { dispenser: DispenserCatalogItem }) {
         <div>
           <p className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
             <PackageCheck className="h-3.5 w-3.5" />
-            Compatible Consumables ({dispenser.consumables.length})
+            {t("Compatible Consumables")} ({dispenser.consumables.length})
           </p>
           {dispenser.consumables.length === 0 ? (
             <p className="text-xs text-muted-foreground italic">
-              No consumables (e.g. electric hand dryers)
+              {t("No consumables (e.g. electric hand dryers)")}
             </p>
           ) : (
             <div className="max-h-32 overflow-y-auto space-y-1.5 pr-1">
@@ -1156,6 +1163,7 @@ function DispenserCard({ dispenser }: { dispenser: DispenserCatalogItem }) {
 // Tab 3 — Consumable Catalog
 // ============================================================
 function ConsumableCatalogTab() {
+  const { t } = useAppI18n()
   const [category, setCategory] = useState<string>("ALL")
   const [q, setQ] = useState("")
 
@@ -1181,25 +1189,25 @@ function ConsumableCatalogTab() {
       {/* KPI row */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <KpiCard
-          title="Total Consumable Types"
+          title={t("Total Consumable Types")}
           value={consumables.length}
           icon={Package}
           accent="amber"
-          hint="C01 - C19 catalog"
+          hint={t("C01 - C19 catalog")}
         />
         <KpiCard
-          title="Categories"
+          title={t("Categories")}
           value={categories.length}
           icon={Tag}
           accent="orange"
-          hint="Functional groups"
+          hint={t("Functional groups")}
         />
         <KpiCard
-          title="Compatibility Links"
+          title={t("Compatibility Links")}
           value={consumables.reduce((s, c) => s + c.dispensersCount, 0)}
           icon={Layers}
           accent="teal"
-          hint="Consumable → Dispenser pairs"
+          hint={t("Consumable → Dispenser pairs")}
         />
       </div>
 
@@ -1212,18 +1220,18 @@ function ConsumableCatalogTab() {
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search by code or name..."
+                placeholder={t("Search by code or name...")}
                 className="pl-8"
               />
             </div>
             <div className="flex items-center gap-2">
-              <Label className="text-xs whitespace-nowrap">Category:</Label>
+              <Label className="text-xs whitespace-nowrap">{t("Category:")}</Label>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger className="w-48">
-                  <SelectValue placeholder="All categories" />
+                  <SelectValue placeholder={t("All categories")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All categories</SelectItem>
+                  <SelectItem value="ALL">{t("All categories")}</SelectItem>
                   {categories.map((c) => (
                     <SelectItem key={c} value={c}>{c}</SelectItem>
                   ))}
@@ -1232,7 +1240,7 @@ function ConsumableCatalogTab() {
             </div>
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-              Refresh
+              {t("Refresh")}
             </Button>
           </div>
         </CardContent>
@@ -1241,9 +1249,9 @@ function ConsumableCatalogTab() {
       {/* Table */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Consumables</CardTitle>
+          <CardTitle className="text-base">{t("Consumables")}</CardTitle>
           <CardDescription className="text-xs">
-            {filtered.length} of {consumables.length} types — click a row for compatibility details
+            {filtered.length} {t("of")} {consumables.length} {t("types — click a row for compatibility details")}
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -1254,17 +1262,17 @@ function ConsumableCatalogTab() {
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <EmptyState icon={Package} title="No consumables" description="No consumables match the current filters." />
+            <EmptyState icon={Package} title={t("No consumables")} description={t("No consumables match the current filters.")} />
           ) : (
             <div className="max-h-96 overflow-y-auto rounded-md border mx-4 mb-4">
               <Table>
                 <TableHeader className="sticky top-0 bg-background z-10">
                   <TableRow>
-                    <TableHead className="w-20">Code</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead className="text-right">Compatible Dispensers</TableHead>
-                    <TableHead className="text-right">Consumption Records</TableHead>
+                    <TableHead className="w-20">{t("Code")}</TableHead>
+                    <TableHead>{t("Name")}</TableHead>
+                    <TableHead>{t("Category")}</TableHead>
+                    <TableHead className="text-right">{t("Compatible Dispensers")}</TableHead>
+                    <TableHead className="text-right">{t("Consumption Records")}</TableHead>
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>

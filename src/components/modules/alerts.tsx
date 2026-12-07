@@ -19,6 +19,7 @@ import { ALERT_TYPES, SEVERITY_LABELS } from "@/lib/labels"
 import { useNav } from "@/lib/nav-store"
 import { useApi, apiPut } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { ExportButton } from "@/components/export-button"
 import { cn } from "@/lib/utils"
 
@@ -59,6 +60,7 @@ const SEVERITY_ORDER: SeverityKey[] = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
 
 export function AlertsModule() {
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const { goToLocation, goToInspection } = useNav()
   const [statusFilter, setStatusFilter] = useState<string>("ALL")
   const [severityFilter, setSeverityFilter] = useState<string>("ALL")
@@ -101,7 +103,7 @@ export function AlertsModule() {
     setResolving((prev) => new Set(prev).add(id))
     try {
       await apiPut(`/api/alerts/${id}`, { action: "resolve" })
-      toast.success("Alert resolved")
+      toast.success(t("Alert resolved"))
       refetch()
     } catch (e) {
       toast.error((e as Error).message)
@@ -122,52 +124,52 @@ export function AlertsModule() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Hygiene Alerts"
-        description="Real-time compliance alerts — critical violations, overdue CAPAs, missed inspections and more"
+        title={t("Hygiene Alerts")}
+        description={t("Real-time compliance alerts — critical violations, overdue CAPAs, missed inspections and more")}
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-              Refresh
+              {t("Refresh")}
             </Button>
-            <ExportButton type="inspections" label="Export" filename={`alerts-${new Date().toISOString().split("T")[0]}.csv`} />
+            <ExportButton type="inspections" label={t("Export")} filename={`alerts-${new Date().toISOString().split("T")[0]}.csv`} />
           </div>
         }
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-        <KpiCard title="Total Alerts" value={kpis.total} icon={Bell} accent="default" />
-        <KpiCard title="Critical (open)" value={kpis.critical} icon={AlertOctagon} accent={kpis.critical > 0 ? "rose" : "default"} />
-        <KpiCard title="High (open)" value={kpis.high} icon={AlertTriangle} accent={kpis.high > 0 ? "orange" : "default"} />
-        <KpiCard title="Resolved" value={kpis.resolved} icon={CheckCircle2} accent="emerald" />
+        <KpiCard title={t("Total Alerts")} value={kpis.total} icon={Bell} accent="default" />
+        <KpiCard title={t("Critical (open)")} value={kpis.critical} icon={AlertOctagon} accent={kpis.critical > 0 ? "rose" : "default"} />
+        <KpiCard title={t("High (open)")} value={kpis.high} icon={AlertTriangle} accent={kpis.high > 0 ? "orange" : "default"} />
+        <KpiCard title={t("Resolved")} value={kpis.resolved} icon={CheckCircle2} accent="emerald" />
       </div>
 
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row md:items-end gap-3">
             <div className="w-full md:w-48">
-              <Label className="text-xs text-muted-foreground">Status</Label>
+              <Label className="text-xs text-muted-foreground">{t("Status")}</Label>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="All statuses" />
+                  <SelectValue placeholder={t("All statuses")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All statuses</SelectItem>
-                  <SelectItem value="OPEN">Open</SelectItem>
-                  <SelectItem value="RESOLVED">Resolved</SelectItem>
+                  <SelectItem value="ALL">{t("All statuses")}</SelectItem>
+                  <SelectItem value="OPEN">{t("Open")}</SelectItem>
+                  <SelectItem value="RESOLVED">{t("Resolved")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="w-full md:w-48">
-              <Label className="text-xs text-muted-foreground">Severity</Label>
+              <Label className="text-xs text-muted-foreground">{t("Severity")}</Label>
               <Select value={severityFilter} onValueChange={setSeverityFilter}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="All severities" />
+                  <SelectValue placeholder={t("All severities")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All severities</SelectItem>
+                  <SelectItem value="ALL">{t("All severities")}</SelectItem>
                   {Object.entries(SEVERITY_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                    <SelectItem key={k} value={k}>{t(v)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -186,8 +188,8 @@ export function AlertsModule() {
         <Card>
           <CardContent className="p-12">
             <EmptyState
-              title="No alerts — everything is under control"
-              description="All hygiene operations are within normal parameters"
+              title={t("No alerts — everything is under control")}
+              description={t("All hygiene operations are within normal parameters")}
               icon={Bell}
             />
           </CardContent>
@@ -203,7 +205,7 @@ export function AlertsModule() {
               <div key={sev} className="space-y-3">
                 <div className="flex items-center gap-2">
                   <Icon className={cn("h-4 w-4", style.iconColor)} />
-                  <h3 className="text-sm font-semibold">{SEVERITY_LABELS[sev]} Alerts</h3>
+                  <h3 className="text-sm font-semibold">{t(`${SEVERITY_LABELS[sev]} Alerts`)}</h3>
                   <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
                     {items.length}
                   </span>
@@ -242,6 +244,7 @@ function AlertCard({
   resolving: boolean
   canResolve: boolean
 }) {
+  const { t } = useAppI18n()
   const style = SEVERITY_CARD_STYLES[(alert.severity as SeverityKey) ?? "LOW"] ?? SEVERITY_CARD_STYLES.LOW
   const Icon = style.icon
   const isResolved = alert.status === "RESOLVED"
@@ -256,8 +259,8 @@ function AlertCard({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5 mb-1">
-              <StatusBadge status={alert.type} label={ALERT_TYPES[alert.type] ?? alert.type.replace(/_/g, " ")} />
-              {isResolved && <StatusBadge status="RESOLVED" />}
+              <StatusBadge status={alert.type} label={t(ALERT_TYPES[alert.type] ?? alert.type.replace(/_/g, " "))} />
+              {isResolved && <StatusBadge status="RESOLVED" label={t("Resolved")} />}
             </div>
             <p className="text-sm font-semibold leading-tight">{alert.title}</p>
             <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{alert.message}</p>
@@ -283,7 +286,7 @@ function AlertCard({
                   className="h-7 px-2 text-xs"
                   onClick={onOpen}
                 >
-                  Open
+                  {t("Open")}
                   <ChevronRight className="h-3 w-3 ml-1" />
                 </Button>
               )}
@@ -300,13 +303,13 @@ function AlertCard({
                   ) : (
                     <CheckCircle2 className="h-3 w-3 mr-1" />
                   )}
-                  Resolve
+                  {t("Resolve")}
                 </Button>
               )}
               {isResolved && (
                 <span className="inline-flex items-center gap-1 text-xs text-emerald-600 ml-auto">
                   <CheckCircle2 className="h-3 w-3" />
-                  Resolved {alert.resolvedAt ? fmtDateTime(alert.resolvedAt) : ""}
+                  {t("Resolved")} {alert.resolvedAt ? fmtDateTime(alert.resolvedAt) : ""}
                 </span>
               )}
             </div>

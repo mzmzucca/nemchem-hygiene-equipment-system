@@ -16,6 +16,7 @@ import {
   KpiCard, SectionTitle, EmptyState, fmtDateTime,
 } from "@/components/shared"
 import { useApi } from "@/hooks/use-api"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import type { Notification } from "@/lib/types"
 import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -62,6 +63,7 @@ function getAccent(type: string): string {
 }
 
 export function NotificationsModule() {
+  const { t } = useAppI18n()
   const [tab, setTab] = useState<"unread" | "all">("unread")
   const qc = useQueryClient()
 
@@ -82,10 +84,10 @@ export function NotificationsModule() {
         body: JSON.stringify({ ids }),
       })
       if (!res.ok) throw new Error("Failed")
-      toast.success("Marked as read")
+      toast.success(t("Marked as read"))
       qc.invalidateQueries({ queryKey: ["notifications"] })
     } catch {
-      toast.error("Failed to update notification")
+      toast.error(t("Failed to update notification"))
     }
   }
 
@@ -97,49 +99,49 @@ export function NotificationsModule() {
         body: JSON.stringify({ all: true }),
       })
       if (!res.ok) throw new Error("Failed")
-      toast.success("All notifications marked as read")
+      toast.success(t("All notifications marked as read"))
       qc.invalidateQueries({ queryKey: ["notifications"] })
     } catch {
-      toast.error("Failed to mark all as read")
+      toast.error(t("Failed to mark all as read"))
     }
   }
 
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Notifications"
-        description="Your personalised activity feed — inspections, CAPAs, alerts and messages"
+        title={t("Notifications")}
+        description={t("Your personalised activity feed — inspections, CAPAs, alerts and messages")}
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-              Refresh
+              {t("Refresh")}
             </Button>
             <Button size="sm" onClick={markAllRead} disabled={unread === 0}>
               <CheckCheck className="h-4 w-4 mr-2" />
-              Mark All Read
+              {t("Mark All Read")}
             </Button>
           </div>
         }
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3">
-        <KpiCard title="Unread" value={unread} icon={Bell} accent={unread > 0 ? "rose" : "emerald"} />
-        <KpiCard title={tab === "unread" ? "Showing" : "Total"} value={total} icon={Info} accent="teal" />
-        <KpiCard title="Status" value={unread === 0 ? "All caught up" : `${unread} pending`} icon={CheckCircle2} accent={unread === 0 ? "emerald" : "amber"} />
+        <KpiCard title={t("Unread")} value={unread} icon={Bell} accent={unread > 0 ? "rose" : "emerald"} />
+        <KpiCard title={tab === "unread" ? t("Showing") : t("Total")} value={total} icon={Info} accent="teal" />
+        <KpiCard title={t("Status")} value={unread === 0 ? t("All caught up") : `${unread} ${t("pending")}`} icon={CheckCircle2} accent={unread === 0 ? "emerald" : "amber"} />
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as "unread" | "all")}>
         <TabsList>
           <TabsTrigger value="unread" className="relative">
-            Unread
+            {t("Unread")}
             {unread > 0 && (
               <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-semibold text-white">
                 {unread}
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="all">All</TabsTrigger>
+          <TabsTrigger value="all">{t("All")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value={tab} className="mt-4">
@@ -151,8 +153,8 @@ export function NotificationsModule() {
                 </div>
               ) : items.length === 0 ? (
                 <EmptyState
-                  title={tab === "unread" ? "No unread notifications" : "No notifications yet"}
-                  description={tab === "unread" ? "You are all caught up!" : "Notifications about your inspections and CAPAs will appear here."}
+                  title={tab === "unread" ? t("No unread notifications") : t("No notifications yet")}
+                  description={tab === "unread" ? t("You are all caught up!") : t("Notifications about your inspections and CAPAs will appear here.")}
                   icon={Bell}
                 />
               ) : (
@@ -171,6 +173,7 @@ export function NotificationsModule() {
 }
 
 function NotificationRow({ notification: n, onMarkRead }: { notification: Notification; onMarkRead: () => void }) {
+  const { t } = useAppI18n()
   const accent = getAccent(n.type)
 
   return (
@@ -183,12 +186,12 @@ function NotificationRow({ notification: n, onMarkRead }: { notification: Notifi
           <p className={cn("text-sm font-medium truncate", !n.read && "font-semibold")}>{n.title}</p>
           {!n.read ? (
             <span className="inline-flex items-center rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-semibold text-white whitespace-nowrap">
-              Unread
+              {t("Unread")}
             </span>
           ) : (
             <span className="inline-flex items-center rounded-md bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 px-2 py-0.5 text-[10px] font-medium whitespace-nowrap">
               <CheckCircle2 className="h-3 w-3 mr-1" />
-              Read
+              {t("Read")}
             </span>
           )}
         </div>
@@ -201,7 +204,7 @@ function NotificationRow({ notification: n, onMarkRead }: { notification: Notifi
           {!n.read && (
             <Button size="sm" variant="outline" onClick={onMarkRead}>
               <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-              Mark as Read
+              {t("Mark as Read")}
             </Button>
           )}
         </div>

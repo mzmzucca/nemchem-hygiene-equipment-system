@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useNav } from "@/lib/nav-store"
+import { LanguageToggle, useAppI18n } from "@/components/i18n/app-i18n"
 import type { ViewKey } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { LoginButton } from "@/components/login-button"
@@ -43,6 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { theme, setTheme } = useTheme()
   const { allowedNav } = usePermissions()
+  const { t } = useAppI18n()
 
   const visibleItems = NAV_ITEMS.filter((n) => allowedNav.includes(n.key))
   const groups = Array.from(new Set(visibleItems.map((n) => n.group)))
@@ -80,7 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
               <div>
                 <p className="font-bold leading-tight">NemChem</p>
-                <p className="text-[10px] text-muted-foreground leading-tight">Gestão de Higiene</p>
+                <p className="text-[10px] text-muted-foreground leading-tight">{t("Hygiene Management")}</p>
               </div>
             </div>
             <Button variant="ghost" size="icon" className="lg:hidden h-8 w-8" onClick={() => setMobileOpen(false)}>
@@ -91,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <nav className="flex-1 overflow-y-auto p-3 space-y-4">
             {groups.map((g) => (
               <div key={g}>
-                <p className="px-2 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{g}</p>
+                <p className="px-2 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t(g)}</p>
                 <div className="space-y-1">
                   {visibleItems.filter((n) => n.group === g).map((item) => {
                     const Icon = item.icon
@@ -108,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         )}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{item.label}</span>
+                        <span className="truncate">{t(item.label)}</span>
                       </button>
                     )
                   })}
@@ -121,9 +123,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <RolesPermissionsButton />
             <div className="flex items-center justify-between gap-2">
               <LoginButton />
-              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} title="Toggle theme">
-                {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </Button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <LanguageToggle />
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} title={t("Toggle theme")}>
+                  {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                </Button>
+              </div>
             </div>
           </div>
         </aside>

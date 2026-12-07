@@ -20,6 +20,7 @@ import {
 } from "@/components/shared"
 import { useApi, useCreate, apiPut } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { SEVERITY_LABELS } from "@/lib/labels"
 import type { HygieneCategory, Inspection } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -47,6 +48,7 @@ const SEVERITY_DEFS: {
 
 export function StandardsModule() {
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const canManageThresholds = can("standards:manage")
   const canManageCategories = can("categories:manage")
 
@@ -91,12 +93,12 @@ export function StandardsModule() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Hygiene Standards"
-        description="Compliance thresholds, hygiene category performance and severity configuration"
+        title={t("Hygiene Standards")}
+        description={t("Compliance thresholds, hygiene category performance and severity configuration")}
         action={
           <Button variant="outline" size="sm" onClick={() => { refetchSettings(); refetchCategories() }}>
             <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
+            {t("Refresh")}
           </Button>
         }
       />
@@ -108,10 +110,10 @@ export function StandardsModule() {
             <div>
               <CardTitle className="text-base flex items-center gap-2">
                 <Target className="h-4 w-4 text-muted-foreground" />
-                Compliance Thresholds
+                {t("Compliance Thresholds")}
               </CardTitle>
               <CardDescription className="text-xs mt-1">
-                System-wide cut-offs used to flag inspections, raise alerts and trigger CAPA workflows
+                {t("System-wide cut-offs used to flag inspections, raise alerts and trigger CAPA workflows")}
               </CardDescription>
             </div>
             {canManageThresholds && (
@@ -131,16 +133,16 @@ export function StandardsModule() {
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               <ThresholdCard
-                title="Compliance Threshold"
-                description="Inspections scoring below this value are flagged as non-compliant and raise a low-score alert"
+                title={t("Compliance Threshold")}
+                description={t("Inspections scoring below this value are flagged as non-compliant and raise a low-score alert")}
                 value={complianceThreshold}
                 unit="%"
                 icon={ShieldCheck}
                 color="emerald"
               />
               <ThresholdCard
-                title="Critical Violation Threshold"
-                description="Inspections scoring below this value trigger an immediate critical violation and CAPA escalation"
+                title={t("Critical Violation Threshold")}
+                description={t("Inspections scoring below this value trigger an immediate critical violation and CAPA escalation")}
                 value={criticalThreshold}
                 unit="%"
                 icon={ShieldAlert}
@@ -153,17 +155,17 @@ export function StandardsModule() {
             <div className="flex items-center justify-between text-xs mb-2">
               <span className="text-muted-foreground flex items-center gap-1">
                 <Gauge className="h-3 w-3" />
-                Compliance scale
+                {t("Compliance scale")}
               </span>
               <span className="text-muted-foreground">0% → 100%</span>
             </div>
             <div className="relative h-4 w-full rounded-full overflow-hidden flex">
-              <div className="bg-rose-500 flex items-center justify-center" style={{ width: `${criticalThreshold}%` }} title={`Critical: <${criticalThreshold}%`}>
-                <span className="text-[9px] text-white font-medium">Critical</span>
+              <div className="bg-rose-500 flex items-center justify-center" style={{ width: `${criticalThreshold}%` }} title={`${t("Critical")}: <${criticalThreshold}%`}>
+                <span className="text-[9px] text-white font-medium">{t("Critical")}</span>
               </div>
-              <div className="bg-orange-500" style={{ width: `${Math.max(complianceThreshold - criticalThreshold, 0)}%` }} title={`At risk: ${criticalThreshold}–${complianceThreshold}%`} />
-              <div className="bg-emerald-500 flex items-center justify-center" style={{ width: `${Math.max(100 - complianceThreshold, 0)}%` }} title={`Compliant: ≥${complianceThreshold}%`}>
-                <span className="text-[9px] text-white font-medium">Compliant</span>
+              <div className="bg-orange-500" style={{ width: `${Math.max(complianceThreshold - criticalThreshold, 0)}%` }} title={`${t("At risk")}: ${criticalThreshold}–${complianceThreshold}%`} />
+              <div className="bg-emerald-500 flex items-center justify-center" style={{ width: `${Math.max(100 - complianceThreshold, 0)}%` }} title={`${t("Compliant")}: ≥${complianceThreshold}%`}>
+                <span className="text-[9px] text-white font-medium">{t("Compliant")}</span>
               </div>
             </div>
             <div className="mt-1 flex justify-between text-[10px] text-muted-foreground font-mono">
@@ -181,10 +183,10 @@ export function StandardsModule() {
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
-            Severity Levels
+            {t("Severity Levels")}
           </CardTitle>
           <CardDescription className="text-xs">
-            Standardised severity classification for non-compliance findings, CAPAs and defects
+            {t("Standardised severity classification for non-compliance findings, CAPAs and defects")}
           </CardDescription>
         </CardHeader>
         <CardContent className="pt-0">
@@ -194,11 +196,11 @@ export function StandardsModule() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className={cn("h-3 w-3 rounded-full", s.dot)} />
-                    <span className="text-sm font-semibold">{s.label}</span>
+                    <span className="text-sm font-semibold">{t(s.label)}</span>
                   </div>
-                  <StatusBadge status={s.key} />
+                  <StatusBadge status={s.key} label={t(SEVERITY_LABELS[s.key] ?? s.key)} />
                 </div>
-                <p className="text-xs text-muted-foreground mt-2 leading-relaxed">{s.description}</p>
+                <p className="text-xs text-muted-foreground mt-2 leading-relaxed">{t(s.description)}</p>
               </div>
             ))}
           </div>
@@ -212,10 +214,10 @@ export function StandardsModule() {
             <div>
               <CardTitle className="text-base flex items-center gap-2">
                 <Layers className="h-4 w-4 text-muted-foreground" />
-                Hygiene Categories
+                {t("Hygiene Categories")}
               </CardTitle>
               <CardDescription className="text-xs mt-1">
-                {categoryStats.length} categories with compliance performance from completed inspections
+                {categoryStats.length} {t("categories with compliance performance from completed inspections")}
               </CardDescription>
             </div>
             {canManageCategories && (
@@ -229,18 +231,18 @@ export function StandardsModule() {
               {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-12" />)}
             </div>
           ) : categoryStats.length === 0 ? (
-            <EmptyState title="No categories" description="No hygiene categories configured yet." icon={Layers} />
+            <EmptyState title={t("No categories")} description={t("No hygiene categories configured yet.")} icon={Layers} />
           ) : (
             <div className="max-h-96 overflow-y-auto">
               <table className="w-full text-xs">
                 <thead className="bg-muted/50 sticky top-0">
                   <tr>
-                    <th className="text-left p-3 font-medium">Category</th>
-                    <th className="text-left p-3 font-medium hidden md:table-cell">Description</th>
-                    <th className="text-right p-3 font-medium">Inspected</th>
-                    <th className="text-right p-3 font-medium">Compliant</th>
-                    <th className="text-right p-3 font-medium">Violations</th>
-                    <th className="text-right p-3 font-medium">Avg Score</th>
+                    <th className="text-left p-3 font-medium">{t("Category")}</th>
+                    <th className="text-left p-3 font-medium hidden md:table-cell">{t("Description")}</th>
+                    <th className="text-right p-3 font-medium">{t("Inspected")}</th>
+                    <th className="text-right p-3 font-medium">{t("Compliant")}</th>
+                    <th className="text-right p-3 font-medium">{t("Violations")}</th>
+                    <th className="text-right p-3 font-medium">{t("Avg Score")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -292,7 +294,7 @@ export function StandardsModule() {
           <CardContent className="p-4 flex items-center gap-3">
             <Lock className="h-5 w-5 text-amber-600" />
             <p className="text-sm text-amber-700 dark:text-amber-300">
-              You have read-only access to standards. Editing thresholds requires <code className="font-mono text-xs">standards:manage</code> and category management requires <code className="font-mono text-xs">categories:manage</code>.
+              {t("You have read-only access to standards. Editing thresholds requires")} <code className="font-mono text-xs">standards:manage</code> {t("and category management requires")} <code className="font-mono text-xs">categories:manage</code>.
             </p>
           </CardContent>
         </Card>
@@ -351,6 +353,7 @@ function ThresholdCard({
 // ============================================================
 
 function ThresholdEditDialog({ settings, onSaved }: { settings: SettingsMap; onSaved: () => void }) {
+  const { t } = useAppI18n()
   const [open, setOpen] = useState(false)
   const [compliance, setCompliance] = useState(settings.COMPLIANCE_THRESHOLD ?? "85")
   const [critical, setCritical] = useState(settings.CRITICAL_VIOLATION_THRESHOLD ?? "60")
@@ -376,7 +379,7 @@ function ThresholdEditDialog({ settings, onSaved }: { settings: SettingsMap; onS
       onSaved()
       setOpen(false)
     } catch {
-      toast.error("Failed to update thresholds")
+      toast.error(t("Failed to update thresholds"))
     } finally {
       setSaving(false)
     }
@@ -386,33 +389,33 @@ function ThresholdEditDialog({ settings, onSaved }: { settings: SettingsMap; onS
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
         <Pencil className="h-4 w-4 mr-2" />
-        Edit Thresholds
+        {t("Edit Thresholds")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Edit Compliance Thresholds</DialogTitle>
-            <DialogDescription>Changes apply immediately to all new inspections and CAPAs.</DialogDescription>
+            <DialogTitle>{t("Edit Compliance Thresholds")}</DialogTitle>
+            <DialogDescription>{t("Changes apply immediately to all new inspections and CAPAs.")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label className="text-xs text-muted-foreground">Compliance threshold (%)</Label>
+              <Label className="text-xs text-muted-foreground">{t("Compliance threshold (%)")}</Label>
               <Input type="number" value={compliance} onChange={(e) => setCompliance(e.target.value)} className="mt-1" min={0} max={100} />
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Critical violation threshold (%)</Label>
+              <Label className="text-xs text-muted-foreground">{t("Critical violation threshold (%)")}</Label>
               <Input type="number" value={critical} onChange={(e) => setCritical(e.target.value)} className="mt-1" min={0} max={100} />
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">CAPA overdue window (days)</Label>
+              <Label className="text-xs text-muted-foreground">{t("CAPA overdue window (days)")}</Label>
               <Input type="number" value={overdue} onChange={(e) => setOverdue(e.target.value)} className="mt-1" min={1} />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
             <Button onClick={save} disabled={saving}>
               {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-              Save Thresholds
+              {t("Save Thresholds")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -426,6 +429,7 @@ function ThresholdEditDialog({ settings, onSaved }: { settings: SettingsMap; onS
 // ============================================================
 
 function CategoryCreateDialog({ onSaved }: { onSaved: () => void }) {
+  const { t } = useAppI18n()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
@@ -433,7 +437,7 @@ function CategoryCreateDialog({ onSaved }: { onSaved: () => void }) {
 
   const submit = () => {
     if (!name.trim()) {
-      toast.error("Name is required")
+      toast.error(t("Name is required"))
       return
     }
     createMut.mutate(
@@ -453,29 +457,29 @@ function CategoryCreateDialog({ onSaved }: { onSaved: () => void }) {
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
         <Plus className="h-4 w-4 mr-2" />
-        Add Category
+        {t("Add Category")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Hygiene Category</DialogTitle>
-            <DialogDescription>Create a new category for inspection checklists and CAPAs.</DialogDescription>
+            <DialogTitle>{t("Add Hygiene Category")}</DialogTitle>
+            <DialogDescription>{t("Create a new category for inspection checklists and CAPAs.")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label className="text-xs text-muted-foreground">Name</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1" placeholder="e.g. Personal Hygiene" />
+              <Label className="text-xs text-muted-foreground">{t("Name")}</Label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1" placeholder={t("e.g. Personal Hygiene")} />
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Description (optional)</Label>
+              <Label className="text-xs text-muted-foreground">{t("Description (optional)")}</Label>
               <Textarea value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 min-h-[80px]" />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
             <Button onClick={submit} disabled={createMut.isPending}>
               {createMut.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-              Create Category
+              {t("Create Category")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -32,6 +32,7 @@ import { CAPA_STATUS, SEVERITY_LABELS, statusColor } from "@/lib/labels"
 import { useNav } from "@/lib/nav-store"
 import { useApi, useCreate, apiPost, apiPut } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { ExportButton } from "@/components/export-button"
 import { cn } from "@/lib/utils"
 
@@ -51,6 +52,7 @@ export function CapaModule() {
 
 function CapaList() {
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const { goToCapa } = useNav()
   const [statusFilter, setStatusFilter] = useState<string>("ALL")
   const [severityFilter, setSeverityFilter] = useState<string>("ALL")
@@ -95,19 +97,19 @@ function CapaList() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="CAPA Management"
-        description="Corrective and Preventive Actions — track root-cause fixes across all facilities"
+        title={t("CAPA Management")}
+        description={t("Corrective and Preventive Actions — track root-cause fixes across all facilities")}
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-              Refresh
+              {t("Refresh")}
             </Button>
-            <ExportButton type="inspections" label="Export" filename={`capas-${new Date().toISOString().split("T")[0]}.csv`} />
+            <ExportButton type="inspections" label={t("Export")} filename={`capas-${new Date().toISOString().split("T")[0]}.csv`} />
             {can("capa:view") && (
               <Button size="sm" onClick={() => setCreateOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
-                Create CAPA
+                {t("Create CAPA")}
               </Button>
             )}
           </div>
@@ -115,49 +117,49 @@ function CapaList() {
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-        <KpiCard title="Total" value={kpis.total} icon={ClipboardList} accent="teal" />
-        <KpiCard title="Open" value={kpis.open} icon={Clock} accent="amber" />
-        <KpiCard title="In Progress" value={kpis.inProgress} icon={Wrench} accent="violet" />
-        <KpiCard title="Overdue" value={kpis.overdue} icon={AlertTriangle} accent={kpis.overdue > 0 ? "rose" : "default"} />
-        <KpiCard title="Closed" value={kpis.closed} icon={CheckCircle2} accent="emerald" />
+        <KpiCard title={t("Total")} value={kpis.total} icon={ClipboardList} accent="teal" />
+        <KpiCard title={t("Open")} value={kpis.open} icon={Clock} accent="amber" />
+        <KpiCard title={t("In Progress")} value={kpis.inProgress} icon={Wrench} accent="violet" />
+        <KpiCard title={t("Overdue")} value={kpis.overdue} icon={AlertTriangle} accent={kpis.overdue > 0 ? "rose" : "default"} />
+        <KpiCard title={t("Closed")} value={kpis.closed} icon={CheckCircle2} accent="emerald" />
       </div>
 
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row md:items-end gap-3">
             <div className="flex-1 min-w-0">
-              <Label className="text-xs text-muted-foreground">Search</Label>
+              <Label className="text-xs text-muted-foreground">{t("Search")}</Label>
               <Input
-                placeholder="Title, location, assignee…"
+                placeholder={t("Title, location, assignee…")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="mt-1"
               />
             </div>
             <div className="w-full md:w-48">
-              <Label className="text-xs text-muted-foreground">Status</Label>
+              <Label className="text-xs text-muted-foreground">{t("Status")}</Label>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="All statuses" />
+                  <SelectValue placeholder={t("All statuses")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All statuses</SelectItem>
+                  <SelectItem value="ALL">{t("All statuses")}</SelectItem>
                   {Object.entries(CAPA_STATUS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                    <SelectItem key={k} value={k}>{t(v)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="w-full md:w-48">
-              <Label className="text-xs text-muted-foreground">Severity</Label>
+              <Label className="text-xs text-muted-foreground">{t("Severity")}</Label>
               <Select value={severityFilter} onValueChange={setSeverityFilter}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="All severities" />
+                  <SelectValue placeholder={t("All severities")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All severities</SelectItem>
+                  <SelectItem value="ALL">{t("All severities")}</SelectItem>
                   {Object.entries(SEVERITY_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                    <SelectItem key={k} value={k}>{t(v)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -176,8 +178,8 @@ function CapaList() {
             </div>
           ) : filtered.length === 0 ? (
             <EmptyState
-              title="No CAPAs found"
-              description="Adjust your filters or create a new corrective action."
+              title={t("No CAPAs found")}
+              description={t("Adjust your filters or create a new corrective action.")}
               icon={CircleDashed}
             />
           ) : (
@@ -185,12 +187,12 @@ function CapaList() {
               <Table>
                 <TableHeader className="sticky top-0 bg-card z-10">
                   <TableRow>
-                    <TableHead className="w-1/3">Title</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Severity</TableHead>
-                    <TableHead>Assigned To</TableHead>
-                    <TableHead>Target Date</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead className="w-1/3">{t("Title")}</TableHead>
+                    <TableHead>{t("Location")}</TableHead>
+                    <TableHead>{t("Severity")}</TableHead>
+                    <TableHead>{t("Assigned To")}</TableHead>
+                    <TableHead>{t("Target Date")}</TableHead>
+                    <TableHead>{t("Status")}</TableHead>
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
@@ -206,14 +208,14 @@ function CapaList() {
                         {c.location?.name ?? "—"}
                       </TableCell>
                       <TableCell>
-                        <StatusBadge status={c.severity} label={SEVERITY_LABELS[c.severity] ?? c.severity} />
+                        <StatusBadge status={c.severity} label={t(SEVERITY_LABELS[c.severity] ?? c.severity)} />
                       </TableCell>
                       <TableCell className="text-sm">
-                        {c.assignedTo?.name ?? <span className="text-muted-foreground italic">Unassigned</span>}
+                        {c.assignedTo?.name ?? <span className="text-muted-foreground italic">{t("Unassigned")}</span>}
                       </TableCell>
                       <TableCell className="text-sm">{fmtDate(c.targetDate)}</TableCell>
                       <TableCell>
-                        <StatusBadge status={c.status} label={CAPA_STATUS[c.status] ?? c.status} />
+                        <StatusBadge status={c.status} label={t(CAPA_STATUS[c.status] ?? c.status)} />
                       </TableCell>
                       <TableCell>
                         <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -255,6 +257,7 @@ function CreateCapaDialog({
   users: User[]
 }) {
   const create = useCreate<CAPA>("/api/capa", [["capa", "list"]])
+  const { t } = useAppI18n()
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -267,7 +270,7 @@ function CreateCapaDialog({
 
   const submit = async () => {
     if (!form.title.trim() || !form.description.trim()) {
-      toast.error("Title and description are required")
+      toast.error(t("Title and description are required"))
       return
     }
     try {
@@ -294,49 +297,49 @@ function CreateCapaDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create CAPA</DialogTitle>
+          <DialogTitle>{t("Create CAPA")}</DialogTitle>
           <DialogDescription>
-            Document a corrective and preventive action. Assignee will be notified.
+            {t("Document a corrective and preventive action. Assignee will be notified.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div>
-            <Label htmlFor="capa-title">Title *</Label>
+            <Label htmlFor="capa-title">{t("Title *")}</Label>
             <Input
               id="capa-title"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="e.g. Recurring pest control gap in Kitchen B"
+              placeholder={t("e.g. Recurring pest control gap in Kitchen B")}
               className="mt-1"
             />
           </div>
           <div>
-            <Label htmlFor="capa-desc">Description *</Label>
+            <Label htmlFor="capa-desc">{t("Description *")}</Label>
             <Textarea
               id="capa-desc"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="What is the issue, when was it observed, what is the impact?"
+              placeholder={t("What is the issue, when was it observed, what is the impact?")}
               className="mt-1"
               rows={3}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Severity</Label>
+              <Label>{t("Severity")}</Label>
               <Select value={form.severity} onValueChange={(v) => setForm({ ...form, severity: v })}>
                 <SelectTrigger className="mt-1 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {Object.entries(SEVERITY_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                    <SelectItem key={k} value={k}>{t(v)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Target Date</Label>
+              <Label>{t("Target Date")}</Label>
               <Input
                 type="date"
                 value={form.targetDate}
@@ -346,13 +349,13 @@ function CreateCapaDialog({
             </div>
           </div>
           <div>
-            <Label>Location</Label>
+            <Label>{t("Location")}</Label>
             <Select value={form.locationId || "NONE"} onValueChange={(v) => setForm({ ...form, locationId: v === "NONE" ? "" : v })}>
               <SelectTrigger className="mt-1 w-full">
-                <SelectValue placeholder="Not linked" />
+                <SelectValue placeholder={t("Not linked")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="NONE">Not linked</SelectItem>
+                <SelectItem value="NONE">{t("Not linked")}</SelectItem>
                 {locations.map((l) => (
                   <SelectItem key={l.id} value={l.id}>{l.name} ({l.code})</SelectItem>
                 ))}
@@ -360,36 +363,36 @@ function CreateCapaDialog({
             </Select>
           </div>
           <div>
-            <Label>Assign To</Label>
+            <Label>{t("Assign To")}</Label>
             <Select value={form.assignedToId || "NONE"} onValueChange={(v) => setForm({ ...form, assignedToId: v === "NONE" ? "" : v })}>
               <SelectTrigger className="mt-1 w-full">
-                <SelectValue placeholder="Unassigned" />
+                <SelectValue placeholder={t("Unassigned")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="NONE">Unassigned</SelectItem>
+                <SelectItem value="NONE">{t("Unassigned")}</SelectItem>
                 {users.map((u) => (
-                  <SelectItem key={u.id} value={u.id}>{u.name} — {u.role}</SelectItem>
+                  <SelectItem key={u.id} value={u.id}>{u.name} — {t(u.role)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label htmlFor="capa-action">Corrective Action Plan</Label>
+            <Label htmlFor="capa-action">{t("Corrective Action Plan")}</Label>
             <Textarea
               id="capa-action"
               value={form.correctiveAction}
               onChange={(e) => setForm({ ...form, correctiveAction: e.target.value })}
-              placeholder="Step-by-step corrective and preventive measures…"
+              placeholder={t("Step-by-step corrective and preventive measures…")}
               className="mt-1"
               rows={3}
             />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
           <Button onClick={submit} disabled={create.isPending}>
             {create.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Create CAPA
+            {t("Create CAPA")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -404,6 +407,7 @@ function CreateCapaDialog({
 function CapaDetail() {
   const { selectedCapaId, selectCapa } = useNav()
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const { data: capa, isLoading, refetch, isFetching } = useApi<CAPA>(
@@ -425,7 +429,7 @@ function CapaDetail() {
       const res = await fetch("/api/upload", { method: "POST", body: fd })
       if (!res.ok) {
         const er = await res.json().catch(() => ({}))
-        throw new Error(er.error || "Upload failed")
+        throw new Error(er.error || t("Upload failed"))
       }
       const { url } = await res.json()
       await apiPut(`/api/capa/${capa.id}`, {
@@ -433,7 +437,7 @@ function CapaDetail() {
         imageUrl: url,
         caption: file.name,
       })
-      toast.success("Evidence uploaded")
+      toast.success(t("Evidence uploaded"))
       refetch()
     } catch (err) {
       toast.error((err as Error).message)
@@ -447,7 +451,7 @@ function CapaDetail() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => selectCapa(null)}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back")}
         </Button>
         <Skeleton className="h-32" />
         <Skeleton className="h-64" />
@@ -459,9 +463,9 @@ function CapaDetail() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => selectCapa(null)}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back")}
         </Button>
-        <EmptyState title="CAPA not found" icon={CircleDashed} />
+        <EmptyState title={t("CAPA not found")} icon={CircleDashed} />
       </div>
     )
   }
@@ -473,11 +477,11 @@ function CapaDetail() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="ghost" size="sm" onClick={() => selectCapa(null)}>
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back to CAPAs
+          <ArrowLeft className="h-4 w-4 mr-2" /> {t("Back to CAPAs")}
         </Button>
         <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
           <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-          Refresh
+          {t("Refresh")}
         </Button>
       </div>
 
@@ -487,8 +491,8 @@ function CapaDetail() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 mb-2">
-                <StatusBadge status={capa.severity} label={SEVERITY_LABELS[capa.severity] ?? capa.severity} />
-                <StatusBadge status={capa.status} label={CAPA_STATUS[capa.status] ?? capa.status} />
+                <StatusBadge status={capa.severity} label={t(SEVERITY_LABELS[capa.severity] ?? capa.severity)} />
+                <StatusBadge status={capa.status} label={t(CAPA_STATUS[capa.status] ?? capa.status)} />
                 {capa.location && (
                   <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                     <MapPin className="h-3.5 w-3.5" />
@@ -498,8 +502,8 @@ function CapaDetail() {
               </div>
               <h1 className="text-xl font-bold tracking-tight">{capa.title}</h1>
               <p className="text-sm text-muted-foreground mt-1">
-                Created {fmtDate(capa.createdAt)}
-                {capa.inspection && <> · Linked inspection: {capa.inspection.title}</>}
+                {t("Created")} {fmtDate(capa.createdAt)}
+                {capa.inspection && <> · {t("Linked inspection:")} {capa.inspection.title}</>}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -514,20 +518,20 @@ function CapaDetail() {
                   />
                   <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading}>
                     {uploading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Camera className="h-4 w-4 mr-2" />}
-                    Add Evidence
+                    {t("Add Evidence")}
                   </Button>
                 </>
               )}
               {can("capa:close") && capa.status !== "CLOSED" && capa.status !== "CANCELLED" && (
                 <Button size="sm" onClick={() => setCloseOpen(true)}>
                   <CheckCircle2 className="h-4 w-4 mr-2" />
-                  Close CAPA
+                  {t("Close CAPA")}
                 </Button>
               )}
               {can("capa:cancel") && capa.status !== "CLOSED" && capa.status !== "CANCELLED" && (
                 <Button size="sm" variant="destructive" onClick={() => setCancelOpen(true)}>
                   <XCircle className="h-4 w-4 mr-2" />
-                  Cancel
+                  {t("Cancel")}
                 </Button>
               )}
             </div>
@@ -536,9 +540,9 @@ function CapaDetail() {
           <Separator className="my-4" />
 
           <div className="grid gap-4 md:grid-cols-3">
-            <DetailItem icon={UserIcon} label="Assigned To" value={capa.assignedTo?.name ?? "Unassigned"} />
-            <DetailItem icon={Calendar} label="Target Date" value={fmtDate(capa.targetDate)} />
-            <DetailItem icon={ShieldCheck} label="Closed By" value={capa.closedBy?.name ?? "—"} />
+            <DetailItem icon={UserIcon} label={t("Assigned To")} value={capa.assignedTo?.name ?? t("Unassigned")} />
+            <DetailItem icon={Calendar} label={t("Target Date")} value={fmtDate(capa.targetDate)} />
+            <DetailItem icon={ShieldCheck} label={t("Closed By")} value={capa.closedBy?.name ?? "—"} />
           </div>
         </CardContent>
       </Card>
@@ -549,7 +553,7 @@ function CapaDetail() {
           <CardHeader className="pb-3">
             <CardTitle className="text-sm flex items-center gap-2">
               <FileText className="h-4 w-4 text-muted-foreground" />
-              Description
+              {t("Description")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -558,7 +562,7 @@ function CapaDetail() {
               <>
                 <Separator />
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wide">Corrective Action Plan</p>
+                  <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wide">{t("Corrective Action Plan")}</p>
                   <p className="text-sm whitespace-pre-wrap">{capa.correctiveAction}</p>
                 </div>
               </>
@@ -568,7 +572,7 @@ function CapaDetail() {
                 <Separator />
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                    <Scale className="h-3 w-3" /> Verification Comments
+                    <Scale className="h-3 w-3" /> {t("Verification Comments")}
                   </p>
                   <p className="text-sm whitespace-pre-wrap">{capa.verificationComments}</p>
                 </div>
@@ -580,13 +584,13 @@ function CapaDetail() {
         {/* Meta */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Details</CardTitle>
+            <CardTitle className="text-sm">{t("Details")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <MetaRow label="Category" value={capa.category?.name ?? "—"} />
-            <MetaRow label="Location" value={capa.location?.name ?? "—"} />
-            <MetaRow label="Assignee" value={capa.assignedTo?.email ?? "—"} />
-            <MetaRow label="Closure Date" value={fmtDate(capa.closureDate)} />
+            <MetaRow label={t("Category")} value={capa.category?.name ?? "—"} />
+            <MetaRow label={t("Location")} value={capa.location?.name ?? "—"} />
+            <MetaRow label={t("Assignee")} value={capa.assignedTo?.email ?? "—"} />
+            <MetaRow label={t("Closure Date")} value={fmtDate(capa.closureDate)} />
           </CardContent>
         </Card>
       </div>
@@ -596,7 +600,7 @@ function CapaDetail() {
         <CardHeader className="pb-3">
           <CardTitle className="text-sm flex items-center gap-2">
             <ImageIcon className="h-4 w-4 text-muted-foreground" />
-            Evidence Gallery
+            {t("Evidence Gallery")}
             {(capa.evidence?.length ?? 0) > 0 && (
               <span className="text-xs text-muted-foreground">({capa.evidence!.length})</span>
             )}
@@ -605,8 +609,8 @@ function CapaDetail() {
         <CardContent>
           {(capa.evidence?.length ?? 0) === 0 ? (
             <EmptyState
-              title="No evidence uploaded"
-              description={can("capa:addEvidence") ? "Use 'Add Evidence' to upload corrective photos." : undefined}
+              title={t("No evidence uploaded")}
+              description={can("capa:addEvidence") ? t("Use 'Add Evidence' to upload corrective photos.") : undefined}
               icon={Camera}
             />
           ) : (
@@ -622,11 +626,11 @@ function CapaDetail() {
                   {/* CAPA evidence photo */}
                   <img
                     src={ev.imageUrl}
-                    alt={ev.caption ?? "CAPA evidence"}
+                    alt={ev.caption ?? t("CAPA evidence")}
                     className="h-full w-full object-cover transition-transform group-hover:scale-105"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2">
-                    <p className="text-xs text-white truncate">{ev.caption ?? "Evidence"}</p>
+                    <p className="text-xs text-white truncate">{ev.caption ?? t("Evidence")}</p>
                   </div>
                   <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white">
@@ -652,19 +656,19 @@ function CapaDetail() {
       <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel this CAPA?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Cancel this CAPA?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. The CAPA will be marked as Cancelled. Only administrators can perform this action.
+              {t("This action cannot be undone. The CAPA will be marked as Cancelled. Only administrators can perform this action.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep CAPA</AlertDialogCancel>
+            <AlertDialogCancel>{t("Keep CAPA")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-rose-600 hover:bg-rose-700 text-white"
               onClick={async () => {
                 try {
-                  await apiPut(`/api/capa/${capa.id}`, { action: "cancel", reason: "Cancelled by admin" })
-                  toast.success("CAPA cancelled")
+                  await apiPut(`/api/capa/${capa.id}`, { action: "cancel", reason: t("Cancelled by admin") })
+                  toast.success(t("CAPA cancelled"))
                   setCancelOpen(false)
                   refetch()
                 } catch (e) {
@@ -672,7 +676,7 @@ function CapaDetail() {
                 }
               }}
             >
-              Cancel CAPA
+              {t("Cancel CAPA")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -715,6 +719,7 @@ function CloseCapaDialog({
   capaId: string
   onDone: () => void
 }) {
+  const { t } = useAppI18n()
   const [comments, setComments] = useState("")
   const [saving, setSaving] = useState(false)
 
@@ -725,7 +730,7 @@ function CloseCapaDialog({
         action: "close",
         verificationComments: comments.trim() || undefined,
       })
-      toast.success("CAPA closed")
+      toast.success(t("CAPA closed"))
       setComments("")
       onDone()
     } catch (e) {
@@ -739,27 +744,27 @@ function CloseCapaDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Close CAPA</DialogTitle>
+          <DialogTitle>{t("Close CAPA")}</DialogTitle>
           <DialogDescription>
-            Provide verification comments confirming the corrective action has been completed and validated.
+            {t("Provide verification comments confirming the corrective action has been completed and validated.")}
           </DialogDescription>
         </DialogHeader>
         <div className="py-2">
-          <Label htmlFor="close-comments">Verification Comments</Label>
+          <Label htmlFor="close-comments">{t("Verification Comments")}</Label>
           <Textarea
             id="close-comments"
             value={comments}
             onChange={(e) => setComments(e.target.value)}
-            placeholder="Confirm the corrective action has been verified and validated…"
+            placeholder={t("Confirm the corrective action has been verified and validated…")}
             rows={4}
             className="mt-1"
           />
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
           <Button onClick={submit} disabled={saving}>
             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Close CAPA
+            {t("Close CAPA")}
           </Button>
         </DialogFooter>
       </DialogContent>

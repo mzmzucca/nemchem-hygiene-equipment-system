@@ -15,6 +15,7 @@ import {
 } from "@/components/shared"
 import { useApi } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { useNav } from "@/lib/nav-store"
 import { FACILITY_TYPES, complianceColor, complianceBg } from "@/lib/labels"
 import type { Location, Inspection } from "@/lib/types"
@@ -29,6 +30,7 @@ function complianceBand(pct: number): { label: string; bg: string; text: string;
 
 export function MapModule() {
   const { can } = usePermissions()
+  const { t } = useAppI18n()
   const { goToLocation } = useNav()
   const [search, setSearch] = useState("")
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -107,21 +109,21 @@ export function MapModule() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Field Map"
-        description="Geographic overview of facilities, their compliance scores and inspection volume"
+        title={t("Field Map")}
+        description={t("Geographic overview of facilities, their compliance scores and inspection volume")}
         action={
           <Button variant="outline" size="sm" onClick={() => locRefetch()} disabled={locFetching}>
             <RefreshCw className={cn("h-4 w-4 mr-2", locFetching && "animate-spin")} />
-            Refresh
+            {t("Refresh")}
           </Button>
         }
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-        <KpiCard title="Total Locations" value={kpis.total} icon={Building2} accent="teal" />
-        <KpiCard title="Avg Compliance" value={`${kpis.avg}%`} icon={ShieldCheck} accent={kpis.avg >= 85 ? "emerald" : kpis.avg >= 70 ? "amber" : "rose"} />
-        <KpiCard title="Critical (<60%)" value={kpis.critical} icon={AlertTriangle} accent={kpis.critical > 0 ? "rose" : "emerald"} />
-        <KpiCard title="GPS-Tagged" value={`${kpis.withGps}/${kpis.total}`} icon={Navigation} accent="sky" />
+        <KpiCard title={t("Total Locations")} value={kpis.total} icon={Building2} accent="teal" />
+        <KpiCard title={t("Avg Compliance")} value={`${kpis.avg}%`} icon={ShieldCheck} accent={kpis.avg >= 85 ? "emerald" : kpis.avg >= 70 ? "amber" : "rose"} />
+        <KpiCard title={t("Critical (<60%)")} value={kpis.critical} icon={AlertTriangle} accent={kpis.critical > 0 ? "rose" : "emerald"} />
+        <KpiCard title={t("GPS-Tagged")} value={`${kpis.withGps}/${kpis.total}`} icon={Navigation} accent="sky" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -130,12 +132,12 @@ export function MapModule() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <MapPin className="h-4 w-4 text-muted-foreground" />
-              Facility Map
+              {t("Facility Map")}
             </CardTitle>
             <CardDescription className="text-xs">
               {bounds
-                ? "Locations plotted by GPS coordinates — colour-coded by compliance band"
-                : "No GPS coordinates available — switch to the grid view below"}
+                ? t("Locations plotted by GPS coordinates — colour-coded by compliance band")
+                : t("No GPS coordinates available — switch to the grid view below")}
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
@@ -169,7 +171,7 @@ export function MapModule() {
                       onClick={() => { setSelectedId(l.id); goToLocation(l.id) }}
                       className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group"
                       style={{ left: `${x}%`, top: `${y}%` }}
-                      title={`${l.name} — ${band.label}`}
+                      title={`${l.name} — ${t(band.label)}`}
                     >
                       <span className={cn(
                         "rounded-full p-1 ring-4 transition-transform group-hover:scale-125",
@@ -187,7 +189,7 @@ export function MapModule() {
                 })}
               </div>
             ) : (
-              <EmptyState title="No GPS coordinates" description="Add GPS coordinates to locations to see them on the map." icon={Navigation} />
+              <EmptyState title={t("No GPS coordinates")} description={t("Add GPS coordinates to locations to see them on the map.")} icon={Navigation} />
             )}
           </CardContent>
         </Card>
@@ -195,14 +197,14 @@ export function MapModule() {
         {/* Side panel — selected location detail */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Location Detail</CardTitle>
+            <CardTitle className="text-base">{t("Location Detail")}</CardTitle>
             <CardDescription className="text-xs">
-              {selected ? selected.name : "Click a pin or card to inspect"}
+              {selected ? selected.name : t("Click a pin or card to inspect")}
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
             {!selected ? (
-              <EmptyState title="No selection" description="Pick a location card below or a pin on the map." icon={MapPin} />
+              <EmptyState title={t("No selection")} description={t("Pick a location card below or a pin on the map.")} icon={MapPin} />
             ) : (
               <SelectedLocationDetail location={selected} />
             )}
@@ -215,17 +217,17 @@ export function MapModule() {
         <CardHeader className="pb-3">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
             <div>
-              <CardTitle className="text-base">Location Directory</CardTitle>
-              <CardDescription className="text-xs">{filtered.length} of {enriched.length} facilities</CardDescription>
+              <CardTitle className="text-base">{t("Location Directory")}</CardTitle>
+              <CardDescription className="text-xs">{filtered.length} {t("of")} {enriched.length} {t("facilities")}</CardDescription>
             </div>
             <div className="flex-1 max-w-sm">
-              <Label className="text-xs text-muted-foreground">Search</Label>
+              <Label className="text-xs text-muted-foreground">{t("Search")}</Label>
               <div className="relative mt-1">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Name, code, city, type…"
+                  placeholder={t("Name, code, city, type…")}
                   className="pl-8"
                 />
               </div>
@@ -238,7 +240,7 @@ export function MapModule() {
               {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-32" />)}
             </div>
           ) : filtered.length === 0 ? (
-            <EmptyState title="No locations" description="No facilities match your search." icon={Building2} />
+            <EmptyState title={t("No locations")} description={t("No facilities match your search.")} icon={Building2} />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 max-h-[60vh] overflow-y-auto pr-1">
               {filtered.map((l) => (
@@ -268,6 +270,7 @@ function LocationCard({
   isSelected: boolean
   onSelect: () => void
 }) {
+  const { t } = useAppI18n()
   const band = complianceBand(compliance)
   const hasGps = l.gpsLat != null && l.gpsLng != null
   return (
@@ -283,19 +286,19 @@ function LocationCard({
           <p className="text-sm font-semibold truncate">{l.name}</p>
           <p className="text-[10px] text-muted-foreground font-mono">{l.code}</p>
         </div>
-        <span className={cn("inline-flex h-2.5 w-2.5 rounded-full shrink-0", band.bg)} title={band.label} />
+        <span className={cn("inline-flex h-2.5 w-2.5 rounded-full shrink-0", band.bg)} title={t(band.label)} />
       </div>
       <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
         <Building2 className="h-3 w-3" />
-        {FACILITY_TYPES[l.facilityType] ?? l.facilityType}
+        {t(FACILITY_TYPES[l.facilityType] ?? l.facilityType)}
       </div>
       <div className="mt-2 flex items-end justify-between">
         <div>
-          <p className="text-[10px] text-muted-foreground">Compliance</p>
+          <p className="text-[10px] text-muted-foreground">{t("Compliance")}</p>
           <p className={cn("text-lg font-bold", band.text)}>{compliance}%</p>
         </div>
         <div className="text-right">
-          <p className="text-[10px] text-muted-foreground">Inspections</p>
+          <p className="text-[10px] text-muted-foreground">{t("Inspections")}</p>
           <p className="text-sm font-medium">{inspectionsCount}</p>
         </div>
       </div>
@@ -312,6 +315,7 @@ function LocationCard({
 }
 
 function SelectedLocationDetail({ location: l }: { location: Location }) {
+  const { t } = useAppI18n()
   const hasGps = l.gpsLat != null && l.gpsLng != null
   const compliance = (l as any).compliance ?? 0
   const band = complianceBand(compliance)
@@ -325,29 +329,29 @@ function SelectedLocationDetail({ location: l }: { location: Location }) {
       </div>
       <div className="grid gap-2 grid-cols-2 text-xs">
         <div className="rounded-md border p-2">
-          <p className="text-muted-foreground">Type</p>
-          <p className="font-medium mt-0.5">{FACILITY_TYPES[l.facilityType] ?? l.facilityType}</p>
+          <p className="text-muted-foreground">{t("Type")}</p>
+          <p className="font-medium mt-0.5">{t(FACILITY_TYPES[l.facilityType] ?? l.facilityType)}</p>
         </div>
         <div className="rounded-md border p-2">
-          <p className="text-muted-foreground">City</p>
+          <p className="text-muted-foreground">{t("City")}</p>
           <p className="font-medium mt-0.5">{l.city ?? "—"}</p>
         </div>
         <div className="rounded-md border p-2">
-          <p className="text-muted-foreground">Compliance</p>
+          <p className="text-muted-foreground">{t("Compliance")}</p>
           <p className={cn("font-bold mt-0.5", band.text)}>{compliance}%</p>
         </div>
         <div className="rounded-md border p-2">
-          <p className="text-muted-foreground">Inspections</p>
+          <p className="text-muted-foreground">{t("Inspections")}</p>
           <p className="font-medium mt-0.5">{(l as any).inspectionsCount ?? 0}</p>
         </div>
       </div>
       <div className="rounded-md border p-2">
-        <p className="text-xs text-muted-foreground">Address</p>
+        <p className="text-xs text-muted-foreground">{t("Address")}</p>
         <p className="text-sm mt-0.5">{l.address ?? "—"}</p>
       </div>
       {hasGps && (
         <div className="rounded-md border p-2">
-          <p className="text-xs text-muted-foreground">GPS Coordinates</p>
+          <p className="text-xs text-muted-foreground">{t("GPS Coordinates")}</p>
           <p className="text-sm font-mono mt-0.5">
             {l.gpsLat?.toFixed(6)}, {l.gpsLng?.toFixed(6)}
           </p>
@@ -364,7 +368,7 @@ function SelectedLocationDetail({ location: l }: { location: Location }) {
           className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-600 hover:underline"
         >
           <ExternalLink className="h-3.5 w-3.5" />
-          Open in Google Maps
+          {t("Open in Google Maps")}
         </a>
       )}
     </div>

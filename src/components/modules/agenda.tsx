@@ -20,10 +20,12 @@ import {
 } from "@/components/shared"
 import { useApi } from "@/hooks/use-api"
 import { usePermissions } from "@/hooks/use-permissions"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import { useNav } from "@/lib/nav-store"
 import { INSPECTION_STATUS } from "@/lib/labels"
 import type { Inspection, User } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { pt as dfLocalePt, enUS } from "date-fns/locale"
 
 const STATUS_DOT: Record<string, string> = {
   PENDING: "bg-amber-500",
@@ -41,6 +43,8 @@ const STATUS_DOT: Record<string, string> = {
 
 export function AgendaModule() {
   const { can } = usePermissions()
+  const { t, lang } = useAppI18n()
+  const dfLocale = lang === "pt" ? dfLocalePt : enUS
   const [cursor, setCursor] = useState<Date>(new Date())
   const [view, setView] = useState<"calendar" | "list">("calendar")
   const [inspectorFilter, setInspectorFilter] = useState<string>("ALL")
@@ -90,13 +94,13 @@ export function AgendaModule() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Inspection Agenda"
-        description="Monthly calendar of scheduled inspections — plan capacity and track coverage"
+        title={t("Inspection Agenda")}
+        description={t("Monthly calendar of scheduled inspections — plan capacity and track coverage")}
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-              Refresh
+              {t("Refresh")}
             </Button>
             <div className="inline-flex rounded-md border overflow-hidden">
               <Button
@@ -105,7 +109,7 @@ export function AgendaModule() {
                 onClick={() => setView("calendar")}
                 className="rounded-none"
               >
-                <LayoutGrid className="h-4 w-4 mr-1.5" /> Calendar
+                <LayoutGrid className="h-4 w-4 mr-1.5" /> {t("Calendar")}
               </Button>
               <Button
                 size="sm"
@@ -113,7 +117,7 @@ export function AgendaModule() {
                 onClick={() => setView("list")}
                 className="rounded-none"
               >
-                <List className="h-4 w-4 mr-1.5" /> List
+                <List className="h-4 w-4 mr-1.5" /> {t("List")}
               </Button>
             </div>
           </div>
@@ -121,23 +125,23 @@ export function AgendaModule() {
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-        <KpiCard title="This Month" value={monthTotal} icon={CalendarDays} accent="teal" />
-        <KpiCard title="Pending" value={filtered.filter((i) => i.status === "PENDING").length} icon={Clock} accent="amber" />
-        <KpiCard title="In Progress" value={filtered.filter((i) => i.status === "IN_PROGRESS").length} icon={ClipboardCheck} accent="violet" />
-        <KpiCard title="Completed" value={filtered.filter((i) => ["APPROVED", "CLOSED"].includes(i.status)).length} icon={ClipboardCheck} accent="emerald" />
+        <KpiCard title={t("This Month")} value={monthTotal} icon={CalendarDays} accent="teal" />
+        <KpiCard title={t("Pending")} value={filtered.filter((i) => i.status === "PENDING").length} icon={Clock} accent="amber" />
+        <KpiCard title={t("In Progress")} value={filtered.filter((i) => i.status === "IN_PROGRESS").length} icon={ClipboardCheck} accent="violet" />
+        <KpiCard title={t("Completed")} value={filtered.filter((i) => ["APPROVED", "CLOSED"].includes(i.status)).length} icon={ClipboardCheck} accent="emerald" />
       </div>
 
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row md:items-end gap-3">
             <div className="flex-1 min-w-0">
-              <Label>Inspector</Label>
+              <Label>{t("Inspector")}</Label>
               <Select value={inspectorFilter} onValueChange={setInspectorFilter}>
                 <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="All inspectors" />
+                  <SelectValue placeholder={t("All inspectors")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All inspectors</SelectItem>
+                  <SelectItem value="ALL">{t("All inspectors")}</SelectItem>
                   {(users ?? []).map((u) => (
                     <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
                   ))}
@@ -146,7 +150,7 @@ export function AgendaModule() {
             </div>
             {inspectorFilter !== "ALL" && (
               <Button variant="outline" size="sm" onClick={() => setInspectorFilter("ALL")}>
-                <Filter className="h-4 w-4 mr-2" /> Clear filter
+                <Filter className="h-4 w-4 mr-2" /> {t("Clear filter")}
               </Button>
             )}
           </div>
@@ -161,13 +165,13 @@ export function AgendaModule() {
                 <div>
                   <CardTitle className="text-base flex items-center gap-2">
                     <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                    {format(cursor, "MMMM yyyy")}
+                    {format(cursor, "MMMM yyyy", { locale: dfLocale })}
                   </CardTitle>
-                  <CardDescription className="text-xs">Click a day to view scheduled inspections</CardDescription>
+                  <CardDescription className="text-xs">{t("Click a day to view scheduled inspections")}</CardDescription>
                 </div>
                 <div className="flex items-center gap-1">
                   <Button size="sm" variant="outline" onClick={() => setCursor(new Date())}>
-                    Today
+                    {t("Today")}
                   </Button>
                   <Button size="icon" variant="outline" onClick={() => setCursor((c) => addMonths(c, -1))}>
                     <ChevronLeft className="h-4 w-4" />
@@ -185,7 +189,7 @@ export function AgendaModule() {
                 <div className="grid grid-cols-7 gap-1">
                   {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
                     <div key={d} className="text-center text-[10px] font-medium text-muted-foreground py-1">
-                      {d}
+                      {t(d)}
                     </div>
                   ))}
                   {days.map((day) => {
@@ -217,7 +221,7 @@ export function AgendaModule() {
                             <span
                               key={i.id}
                               className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT[i.status] ?? "bg-zinc-400")}
-                              title={`${i.title} — ${INSPECTION_STATUS[i.status] ?? i.status}`}
+                              title={`${i.title} — ${t(INSPECTION_STATUS[i.status] ?? i.status)}`}
                             />
                           ))}
                           {dayInsps.length > 5 && (
@@ -235,17 +239,17 @@ export function AgendaModule() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">
-                {selectedDay ? format(selectedDay, "EEEE, d MMM") : "Select a day"}
+                {selectedDay ? format(selectedDay, "EEEE, d MMM", { locale: dfLocale }) : t("Select a day")}
               </CardTitle>
               <CardDescription className="text-xs">
-                {selectedDayInspections.length} inspection{selectedDayInspections.length === 1 ? "" : "s"} scheduled
+                {selectedDayInspections.length} {t("inspections scheduled")}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
               {!selectedDay ? (
-                <EmptyState title="No day selected" description="Click any day on the calendar to view its inspections." icon={CalendarDays} />
+                <EmptyState title={t("No day selected")} description={t("Click any day on the calendar to view its inspections.")} icon={CalendarDays} />
               ) : selectedDayInspections.length === 0 ? (
-                <EmptyState title="Nothing scheduled" description="No inspections booked for this day." icon={ClipboardCheck} />
+                <EmptyState title={t("Nothing scheduled")} description={t("No inspections booked for this day.")} icon={ClipboardCheck} />
               ) : (
                 <div className="space-y-2 max-h-[60vh] overflow-y-auto">
                   {selectedDayInspections.map((i) => (
@@ -264,7 +268,7 @@ export function AgendaModule() {
                 {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16" />)}
               </div>
             ) : filtered.length === 0 ? (
-              <EmptyState title="No inspections" description="Nothing scheduled in this date range." icon={CalendarDays} />
+              <EmptyState title={t("No inspections")} description={t("Nothing scheduled in this date range.")} icon={CalendarDays} />
             ) : (
               <div className="max-h-[60vh] overflow-y-auto divide-y">
                 {[...filtered]
@@ -285,6 +289,7 @@ function Label({ children, className }: { children: React.ReactNode; className?:
 
 function DayInspectionCard({ inspection: i, expanded }: { inspection: Inspection; expanded?: boolean }) {
   const { goToInspection } = useNav()
+  const { t } = useAppI18n()
   return (
     <button
       onClick={() => goToInspection(i.id)}
@@ -303,7 +308,7 @@ function DayInspectionCard({ inspection: i, expanded }: { inspection: Inspection
             </span>
             <span className="flex items-center gap-1">
               <UserIcon className="h-3 w-3" />
-              {i.inspector?.name ?? "Unassigned"}
+              {i.inspector?.name ?? t("Unassigned")}
             </span>
             <span className="flex items-center gap-1">
               <Clock className="h-3 w-3" />
@@ -311,7 +316,7 @@ function DayInspectionCard({ inspection: i, expanded }: { inspection: Inspection
             </span>
           </div>
         </div>
-        <StatusBadge status={i.status} label={INSPECTION_STATUS[i.status] ?? i.status} />
+        <StatusBadge status={i.status} label={t(INSPECTION_STATUS[i.status] ?? i.status)} />
       </div>
     </button>
   )

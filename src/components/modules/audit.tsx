@@ -19,6 +19,7 @@ import {
   StatusBadge, KpiCard, SectionTitle, EmptyState, fmtDateTime,
 } from "@/components/shared"
 import { useApi } from "@/hooks/use-api"
+import { useAppI18n } from "@/components/i18n/app-i18n"
 import type { AuditLog } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -46,6 +47,7 @@ function ActionBadge({ action }: { action: string }) {
 }
 
 export function AuditModule() {
+  const { t } = useAppI18n()
   const [entityType, setEntityType] = useState<string>("ALL")
   const [action, setAction] = useState<string>("ALL")
   const [from, setFrom] = useState<string>("")
@@ -80,55 +82,55 @@ export function AuditModule() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Audit Trail"
-        description="Immutable, append-only record of every system action for compliance and traceability"
+        title={t("Audit Trail")}
+        description={t("Immutable, append-only record of every system action for compliance and traceability")}
         action={
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={cn("h-4 w-4 mr-2", isFetching && "animate-spin")} />
-            Refresh
+            {t("Refresh")}
           </Button>
         }
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3">
-        <KpiCard title="Total Entries" value={kpis.total} icon={History} accent="teal" hint="Matching current filter" />
-        <KpiCard title="Today" value={kpis.today} icon={Clock} accent="amber" />
-        <KpiCard title="This Week" value={kpis.thisWeek} icon={ShieldAlert} accent="violet" />
+        <KpiCard title={t("Total Entries")} value={kpis.total} icon={History} accent="teal" hint={t("Matching current filter")} />
+        <KpiCard title={t("Today")} value={kpis.today} icon={Clock} accent="amber" />
+        <KpiCard title={t("This Week")} value={kpis.thisWeek} icon={ShieldAlert} accent="violet" />
       </div>
 
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row md:items-end gap-3">
             <div className="flex-1 min-w-0">
-              <Label className="text-xs text-muted-foreground">Entity Type</Label>
+              <Label className="text-xs text-muted-foreground">{t("Entity Type")}</Label>
               <Select value={entityType} onValueChange={setEntityType}>
-                <SelectTrigger className="mt-1"><SelectValue placeholder="All entities" /></SelectTrigger>
+                <SelectTrigger className="mt-1"><SelectValue placeholder={t("All entities")} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All entities</SelectItem>
+                  <SelectItem value="ALL">{t("All entities")}</SelectItem>
                   {ENTITY_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="flex-1 min-w-0">
-              <Label className="text-xs text-muted-foreground">Action</Label>
+              <Label className="text-xs text-muted-foreground">{t("Action")}</Label>
               <Select value={action} onValueChange={setAction}>
-                <SelectTrigger className="mt-1"><SelectValue placeholder="All actions" /></SelectTrigger>
+                <SelectTrigger className="mt-1"><SelectValue placeholder={t("All actions")} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All actions</SelectItem>
+                  <SelectItem value="ALL">{t("All actions")}</SelectItem>
                   {ACTIONS.map((a) => <SelectItem key={a} value={a}>{a.replace(/_/g, " ")}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="flex-1 min-w-0">
-              <Label className="text-xs text-muted-foreground">From date</Label>
+              <Label className="text-xs text-muted-foreground">{t("From date")}</Label>
               <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1" />
             </div>
             <div className="flex-1 min-w-0">
-              <Label className="text-xs text-muted-foreground">To date</Label>
+              <Label className="text-xs text-muted-foreground">{t("To date")}</Label>
               <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1" />
             </div>
             <Button variant="outline" size="sm" onClick={() => { setEntityType("ALL"); setAction("ALL"); setFrom(""); setTo("") }}>
-              <Filter className="h-4 w-4 mr-2" /> Clear
+              <Filter className="h-4 w-4 mr-2" /> {t("Clear")}
             </Button>
           </div>
         </CardContent>
@@ -141,20 +143,20 @@ export function AuditModule() {
               {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-12" />)}
             </div>
           ) : !logs || logs.length === 0 ? (
-            <EmptyState title="No audit entries" description="No log entries match the current filters." icon={History} />
+            <EmptyState title={t("No audit entries")} description={t("No log entries match the current filters.")} icon={History} />
           ) : (
             <div className="max-h-96 overflow-y-auto">
               <table className="w-full text-xs">
                 <thead className="bg-muted/50 sticky top-0 z-10">
                   <tr>
-                    <th className="text-left p-3 font-medium">Timestamp</th>
-                    <th className="text-left p-3 font-medium">User</th>
-                    <th className="text-left p-3 font-medium">Role</th>
-                    <th className="text-left p-3 font-medium">Action</th>
-                    <th className="text-left p-3 font-medium">Entity</th>
-                    <th className="text-left p-3 font-medium">Entity ID</th>
-                    <th className="text-left p-3 font-medium">Reason</th>
-                    <th className="text-right p-3 font-medium">View</th>
+                    <th className="text-left p-3 font-medium">{t("Timestamp")}</th>
+                    <th className="text-left p-3 font-medium">{t("User")}</th>
+                    <th className="text-left p-3 font-medium">{t("Role")}</th>
+                    <th className="text-left p-3 font-medium">{t("Action")}</th>
+                    <th className="text-left p-3 font-medium">{t("Entity")}</th>
+                    <th className="text-left p-3 font-medium">{t("Entity ID")}</th>
+                    <th className="text-left p-3 font-medium">{t("Reason")}</th>
+                    <th className="text-right p-3 font-medium">{t("View")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -165,7 +167,7 @@ export function AuditModule() {
                       onClick={() => setSelected(l)}
                     >
                       <td className="p-3 whitespace-nowrap text-muted-foreground">{fmtDateTime(l.createdAt)}</td>
-                      <td className="p-3 font-medium">{l.userId ? (l as any).user?.name ?? "Unknown" : "System"}</td>
+                      <td className="p-3 font-medium">{l.userId ? (l as any).user?.name ?? t("Unknown") : t("System")}</td>
                       <td className="p-3">{l.userRole ? <StatusBadge status={l.userRole} /> : "—"}</td>
                       <td className="p-3"><ActionBadge action={l.action} /></td>
                       <td className="p-3">{l.entityType}</td>
@@ -185,7 +187,7 @@ export function AuditModule() {
 
       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
         <ShieldAlert className="h-3.5 w-3.5" />
-        Read-only module — audit entries cannot be modified or deleted.
+        {t("Read-only module — audit entries cannot be modified or deleted.")}
       </p>
 
       {selected && <DetailDialog log={selected} onClose={() => setSelected(null)} />}
@@ -198,6 +200,7 @@ export function AuditModule() {
 // ============================================================
 
 function DetailDialog({ log, onClose }: { log: AuditLog; onClose: () => void }) {
+  const { t } = useAppI18n()
   const before = useMemo(() => {
     try { return log.before ? JSON.stringify(JSON.parse(log.before), null, 2) : null } catch { return log.before ?? null }
   }, [log])
@@ -211,38 +214,38 @@ function DetailDialog({ log, onClose }: { log: AuditLog; onClose: () => void }) 
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Eye className="h-5 w-5" />
-            Audit Entry Detail
+            {t("Audit Entry Detail")}
           </DialogTitle>
           <DialogDescription>
-            {log.action.replace(/_/g, " ")} on {log.entityType} — {fmtDateTime(log.createdAt)}
+            {log.action.replace(/_/g, " ")} {t("on")} {log.entityType} — {fmtDateTime(log.createdAt)}
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="max-h-[70vh] pr-2">
           <div className="space-y-4">
             <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-              <InfoTile label="User" value={(log as any).user?.name ?? (log.userId ? "Unknown" : "System")} icon={UserIcon} />
-              <InfoTile label="Role" value={log.userRole ?? "—"} />
-              <InfoTile label="Action" value={log.action.replace(/_/g, " ")} />
-              <InfoTile label="Entity Type" value={log.entityType} icon={Building2} />
+              <InfoTile label={t("User")} value={(log as any).user?.name ?? (log.userId ? t("Unknown") : t("System"))} icon={UserIcon} />
+              <InfoTile label={t("Role")} value={log.userRole ?? "—"} />
+              <InfoTile label={t("Action")} value={log.action.replace(/_/g, " ")} />
+              <InfoTile label={t("Entity Type")} value={log.entityType} icon={Building2} />
             </div>
             {log.entityId && (
               <div className="rounded-md border p-3 bg-muted/30">
-                <p className="text-xs text-muted-foreground mb-1">Entity ID</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("Entity ID")}</p>
                 <p className="font-mono text-xs break-all">{log.entityId}</p>
               </div>
             )}
             {log.reason && (
               <div className="rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-900 p-3">
-                <p className="text-xs text-amber-700 dark:text-amber-300 font-medium mb-1">Reason</p>
+                <p className="text-xs text-amber-700 dark:text-amber-300 font-medium mb-1">{t("Reason")}</p>
                 <p className="text-sm">{log.reason}</p>
               </div>
             )}
             <div className="grid gap-3 md:grid-cols-2">
-              <JsonPanel title="Before" data={before} accent="rose" />
-              <JsonPanel title="After" data={after} accent="emerald" />
+              <JsonPanel title={t("Before")} data={before} accent="rose" />
+              <JsonPanel title={t("After")} data={after} accent="emerald" />
             </div>
             {!before && !after && (
-              <EmptyState title="No payload captured" description="This audit entry did not record before/after data." icon={FileJson} />
+              <EmptyState title={t("No payload captured")} description={t("This audit entry did not record before/after data.")} icon={FileJson} />
             )}
           </div>
         </ScrollArea>
@@ -264,6 +267,7 @@ function InfoTile({ label, value, icon: Icon }: { label: string; value: string; 
 }
 
 function JsonPanel({ title, data, accent }: { title: string; data: string | null; accent: "rose" | "emerald" }) {
+  const { t } = useAppI18n()
   const colors = {
     rose: "border-rose-200 bg-rose-50 dark:bg-rose-900/10 dark:border-rose-900",
     emerald: "border-emerald-200 bg-emerald-50 dark:bg-emerald-900/10 dark:border-emerald-900",
@@ -274,7 +278,7 @@ function JsonPanel({ title, data, accent }: { title: string; data: string | null
       {data ? (
         <pre className="text-[11px] font-mono whitespace-pre-wrap break-all max-h-60 overflow-y-auto">{data}</pre>
       ) : (
-        <p className="text-xs text-muted-foreground italic">No data</p>
+        <p className="text-xs text-muted-foreground italic">{t("No data")}</p>
       )}
     </div>
   )
