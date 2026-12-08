@@ -24,7 +24,6 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Separator } from "@/components/ui/separator"
@@ -186,6 +185,11 @@ export function EquipmentModule() {
   const { t } = useAppI18n()
   const [tab, setTab] = useState<"installed" | "dispensers" | "consumables">("installed")
 
+  // Catalogue counts for the two selector labels (shared cache keys with the
+  // catalog tabs — no extra network requests).
+  const { data: dispenserCatalog } = useApi<DispenserCatalogItem[]>(["dispensers"], "/api/dispensers")
+  const { data: consumableCatalog } = useApi<ConsumableCatalogItem[]>(["consumables"], "/api/consumables")
+
   return (
     <div className="space-y-6">
       <SectionTitle
@@ -193,34 +197,70 @@ export function EquipmentModule() {
         description={t("Hygiene dispenser catalog, consumable compatibility and field-installed equipment at customer locations.")}
       />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-        <div className="overflow-x-auto pb-1">
-          <TabsList className="w-max">
-            <TabsTrigger value="installed">
-              <Boxes className="h-4 w-4 mr-1.5" />
-              {t("Installed Equipment")}
-            </TabsTrigger>
-            <TabsTrigger value="dispensers">
-              <Layers className="h-4 w-4 mr-1.5" />
-              {t("Dispenser Catalog")}
-            </TabsTrigger>
-            <TabsTrigger value="consumables">
-              <Package className="h-4 w-4 mr-1.5" />
-              {t("Consumable Catalog")}
-            </TabsTrigger>
-          </TabsList>
-        </div>
+      {/* Two catalogue labels — click one to open its full catalogue */}
+      <div className="space-y-3">
+        <button
+          type="button"
+          onClick={() => setTab("installed")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+            tab === "installed"
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-background text-muted-foreground hover:bg-muted",
+          )}
+        >
+          <Boxes className="h-4 w-4" />
+          {t("Installed Equipment")}
+        </button>
 
-        <TabsContent value="installed" className="mt-4 space-y-4">
-          <InstalledEquipmentTab />
-        </TabsContent>
-        <TabsContent value="dispensers" className="mt-4 space-y-4">
-          <DispenserCatalogTab />
-        </TabsContent>
-        <TabsContent value="consumables" className="mt-4 space-y-4">
-          <ConsumableCatalogTab />
-        </TabsContent>
-      </Tabs>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setTab("dispensers")}
+            aria-pressed={tab === "dispensers"}
+            className={cn(
+              "flex items-center gap-4 rounded-xl border p-4 text-left transition-all",
+              tab === "dispensers"
+                ? "border-primary ring-2 ring-primary/30 bg-primary/5"
+                : "border-border bg-card hover:border-primary/40 hover:bg-muted/40",
+            )}
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300">
+              <Layers className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Dispensadores</span>
+              <span className="block text-xs text-muted-foreground">Catálogo D01–D27 · {dispenserCatalog?.length ?? 0} tipos</span>
+            </span>
+            <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", tab === "dispensers" && "rotate-90 text-primary")} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab("consumables")}
+            aria-pressed={tab === "consumables"}
+            className={cn(
+              "flex items-center gap-4 rounded-xl border p-4 text-left transition-all",
+              tab === "consumables"
+                ? "border-primary ring-2 ring-primary/30 bg-primary/5"
+                : "border-border bg-card hover:border-primary/40 hover:bg-muted/40",
+            )}
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+              <Package className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Consumíveis</span>
+              <span className="block text-xs text-muted-foreground">Catálogo C01–C19 · {consumableCatalog?.length ?? 0} itens</span>
+            </span>
+            <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", tab === "consumables" && "rotate-90 text-primary")} />
+          </button>
+        </div>
+      </div>
+
+      {tab === "installed" && <div className="space-y-4"><InstalledEquipmentTab /></div>}
+      {tab === "dispensers" && <div className="space-y-4"><DispenserCatalogTab /></div>}
+      {tab === "consumables" && <div className="space-y-4"><ConsumableCatalogTab /></div>}
     </div>
   )
 }
@@ -274,6 +314,23 @@ function InstalledEquipmentTab() {
   const deleteMut = useDelete("/api/equipment", [["equipment"], ["dispensers"]])
 
   const equipment = data ?? []
+
+  // Group installed equipment by client (location) — click a client to expand
+  const [openClientId, setOpenClientId] = useState<string | null>(null)
+  const clientGroups = useMemo(() => {
+    const map = new Map<string, { name: string; city?: string | null; items: InstalledEquipmentItem[]; units: number; types: Set<string> }>()
+    for (const e of equipment) {
+      let g = map.get(e.locationId)
+      if (!g) {
+        g = { name: e.location.name, city: e.location.city, items: [], units: 0, types: new Set() }
+        map.set(e.locationId, g)
+      }
+      g.items.push(e)
+      g.units += e.quantity || 0
+      g.types.add(e.dispenser.code)
+    }
+    return Array.from(map.entries()).sort((a, b) => a[1].name.localeCompare(b[1].name))
+  }, [equipment])
 
   // KPI computations
   const totalUnits = equipment.reduce((s, e) => s + (e.quantity || 0), 0)
@@ -414,12 +471,12 @@ function InstalledEquipmentTab() {
         </CardContent>
       </Card>
 
-      {/* Table */}
+      {/* Installed equipment grouped by client — click a client to expand */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">{t("Installed Equipment")}</CardTitle>
           <CardDescription className="text-xs">
-            {equipment.length} {t("records — click a row to view dispenser details and consumption history")}
+            {clientGroups.length} clientes · {equipment.length} registos — clique num cliente para ver o equipamento instalado
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -429,88 +486,121 @@ function InstalledEquipmentTab() {
                 <Skeleton key={i} className="h-10 w-full" />
               ))}
             </div>
-          ) : equipment.length === 0 ? (
+          ) : clientGroups.length === 0 ? (
             <EmptyState
               icon={Boxes}
               title={t("No equipment installed")}
               description={t("Adjust filters or add new equipment at a location.")}
             />
           ) : (
-            <div className="max-h-96 overflow-y-auto rounded-md border mx-4 mb-4">
-              <Table>
-                <TableHeader className="sticky top-0 bg-background z-10">
-                  <TableRow>
-                    <TableHead>{t("Dispenser")}</TableHead>
-                    <TableHead className="w-16">{t("Code")}</TableHead>
-                    <TableHead>{t("Category")}</TableHead>
-                    <TableHead>{t("Location")}</TableHead>
-                    <TableHead className="text-right">{t("Quantity")}</TableHead>
-                    <TableHead>{t("Activation")}</TableHead>
-                    {canManage && <TableHead className="w-24 text-right">{t("Actions")}</TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {equipment.map((e) => (
-                    <TableRow
-                      key={e.id}
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => setDetailTarget(e)}
+            <div className="max-h-[32rem] overflow-y-auto">
+              {clientGroups.map(([locId, g]) => {
+                const open = openClientId === locId
+                return (
+                  <div key={locId} className="border-b last:border-b-0">
+                    <button
+                      type="button"
+                      onClick={() => setOpenClientId(open ? null : locId)}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/50"
                     >
-                      <TableCell className="font-medium">{e.dispenser.name}</TableCell>
-                      <TableCell>
-                        <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground">
-                          <Hash className="h-3 w-3" />
-                          {e.dispenser.code}
-                        </span>
-                      </TableCell>
-                      <TableCell><CategoryBadge name={e.dispenser.category} /></TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="text-sm">{e.location.name}</span>
-                          {e.location.city && (
-                            <span className="text-xs text-muted-foreground">{e.location.city}</span>
-                          )}
+                      <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90 text-primary")} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{g.name}</p>
+                        {g.city && <p className="text-xs text-muted-foreground">{g.city}</p>}
+                      </div>
+                      <span className="hidden sm:inline-flex rounded-md bg-muted px-2 py-0.5 text-xs font-medium">{g.types.size} tipos</span>
+                      <span className="inline-flex rounded-md bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-700 dark:bg-teal-900/40 dark:text-teal-300">{g.units} unidades</span>
+                    </button>
+                    {open && (
+                      <div className="border-t bg-muted/20 px-4 py-4">
+                        <div className="overflow-x-auto rounded-md border bg-background">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead className="w-28">Tipo</TableHead>
+                                <TableHead>{t("Dispenser")}</TableHead>
+                                <TableHead className="w-16">{t("Code")}</TableHead>
+                                <TableHead>{t("Category")}</TableHead>
+                                <TableHead>{t("Location")}</TableHead>
+                                <TableHead className="text-right">{t("Quantity")}</TableHead>
+                                <TableHead>{t("Activation")}</TableHead>
+                                {canManage && <TableHead className="w-28 text-right">{t("Actions")}</TableHead>}
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {g.items.map((e) => (
+                                <TableRow
+                                  key={e.id}
+                                  className="cursor-pointer hover:bg-muted/50"
+                                  onClick={() => setDetailTarget(e)}
+                                >
+                                  <TableCell>
+                                    <span className="inline-flex items-center rounded-md bg-teal-100 px-2 py-0.5 text-xs font-medium text-teal-700 dark:bg-teal-900/40 dark:text-teal-300">
+                                      <Boxes className="mr-1 h-3 w-3" />
+                                      Dispensador
+                                    </span>
+                                  </TableCell>
+                                  <TableCell className="font-medium">{e.dispenser.name}</TableCell>
+                                  <TableCell>
+                                    <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground">
+                                      <Hash className="h-3 w-3" />
+                                      {e.dispenser.code}
+                                    </span>
+                                  </TableCell>
+                                  <TableCell><CategoryBadge name={e.dispenser.category} /></TableCell>
+                                  <TableCell>
+                                    <div className="flex flex-col">
+                                      <span className="text-sm">{e.location.name}</span>
+                                      {e.location.city && (
+                                        <span className="text-xs text-muted-foreground">{e.location.city}</span>
+                                      )}
+                                    </div>
+                                  </TableCell>
+                                  <TableCell className="text-right font-mono font-semibold">{e.quantity}</TableCell>
+                                  <TableCell className="text-xs text-muted-foreground">{e.dispenser.activationType}</TableCell>
+                                  {canManage && (
+                                    <TableCell className="text-right" onClick={(ev) => ev.stopPropagation()}>
+                                      <div className="flex items-center justify-end gap-1">
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-8 w-8"
+                                          onClick={() => setDetailTarget(e)}
+                                          title={t("View details")}
+                                        >
+                                          <Eye className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-8 w-8"
+                                          onClick={() => { setEditTarget(e); setAddOpen(true) }}
+                                          title={t("Edit")}
+                                        >
+                                          <Pencil className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-8 w-8 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                          onClick={() => setDeleteTarget(e)}
+                                          title={t("Remove")}
+                                        >
+                                          <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                      </div>
+                                    </TableCell>
+                                  )}
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
                         </div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono font-semibold">{e.quantity}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{e.dispenser.activationType}</TableCell>
-                      {canManage && (
-                        <TableCell className="text-right" onClick={(ev) => ev.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => setDetailTarget(e)}
-                              title={t("View details")}
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => { setEditTarget(e); setAddOpen(true) }}
-                              title={t("Edit")}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-                              onClick={() => setDeleteTarget(e)}
-                              title={t("Remove")}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )}
         </CardContent>
