@@ -56,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted/30">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-sky-100/80 via-sky-50/70 to-cyan-50/60 dark:from-transparent dark:via-transparent dark:to-transparent dark:bg-background">
       <header className="lg:hidden sticky top-0 z-40 flex items-center justify-between border-b bg-background px-4 h-14">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)} className="h-9 w-9">
