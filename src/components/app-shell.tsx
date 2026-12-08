@@ -20,6 +20,8 @@ const NAV_ITEMS: { key: ViewKey; label: string; icon: typeof LayoutDashboard; gr
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Overview" },
   { key: "inspections", label: "Hygiene Inspections", icon: ClipboardCheck, group: "Core" },
   { key: "equipment", label: "Equipment & Inventory", icon: Boxes, group: "Core" },
+  { key: "dispensers", label: "Dispensers (D01–D27)", icon: Wrench, group: "Core" },
+  { key: "consumables", label: "Consumables (C01–C19)", icon: Boxes, group: "Core" },
   { key: "agenda", label: "Agenda / Schedule", icon: CalendarDays, group: "Core" },
   { key: "capa", label: "CAPA Management", icon: Wrench, group: "Core" },
   { key: "defects", label: "Defects / Non-compliance", icon: AlertTriangle, group: "Core" },

@@ -37,6 +37,9 @@ model User {
   auditLogs            AuditLog[]
   inspectionHistory    InspectionHistory[]
   locationsSupervised  Location[]     @relation("LocationSupervisor")
+  recommendationsAssigned Recommendation[] @relation("RecommendationAssignee")
+  recommendationsApproved  Recommendation[] @relation("RecommendationApprover")
+  maintenancePerformed     MaintenanceRecord[] @relation("MaintenancePerformer")
 }
 
 // ============================================================
@@ -62,6 +65,8 @@ model Location {
   alerts         Alert[]
   equipment      InstalledEquipment[]
   consumption    MonthlyConsumption[]
+  contracts      Contract[]
+  recommendations Recommendation[]
 }
 
 // ============================================================
@@ -137,6 +142,7 @@ model Inspection {
   template    InspectionTemplate  @relation(fields: [templateId], references: [id])
   location    Location            @relation(fields: [locationId], references: [id])
   inspector   User?               @relation("InspectionInspector", fields: [inspectorId], references: [id])
+  recommendations Recommendation[]
   createdBy   User                @relation("InspectionCreator", fields: [createdById], references: [id])
   items       InspectionItem[]
   history     InspectionHistory[]
@@ -415,6 +421,15 @@ model InstalledEquipment {
   locationId    String
   quantity      Int       @default(1)
   notes         String?
+  serialNumber  String?
+  ownership     String    @default("NENCHEM_OWNED") // NENCHEM_OWNED | CLIENT_OWNED | THIRD_PARTY_OWNED
+  contractModel String    @default("RENTAL")        // RENTAL | FOL | DIRECT_PURCHASE | OTHER
+  contractId    String?
+  condition     String    @default("GOOD")          // EXCELLENT | GOOD | FAIR | POOR | CRITICAL
+  status        String    @default("ACTIVE")        // ACTIVE | UNDER_MAINTENANCE | REPLACED | REMOVED
+  installationDate DateTime?
+  maintenanceResponsibility String @default("NENCHEM")   // NENCHEM | CLIENT | THIRD_PARTY
+  replacementResponsibility String @default("NENCHEM")   // NENCHEM | CLIENT | THIRD_PARTY
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -422,8 +437,8 @@ model InstalledEquipment {
   location      Location  @relation(fields: [locationId], references: [id], onDelete: Cascade)
 
   consumption   MonthlyConsumption[]
-
-  @@index([locationId])
+  recommendations Recommendation[]
+  contracts       Contract[]
 }
 
 // ============================================================
@@ -456,3 +471,71 @@ model MonthlyConsumption {
 
   @@index([locationId, year])
 }
+
+// ============================================================
+// CONTRACTS & OWNERSHIP (rental / FOL / direct purchase)
+// ============================================================
+model Contract {
+  id           String    @id @default(cuid())
+  locationId   String
+  code         String    @unique
+  name         String
+  model        String    @default("RENTAL") // RENTAL | FOL | DIRECT_PURCHASE | OTHER
+  startDate    DateTime?
+  endDate      DateTime?
+  monthlyValue Float?
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  location  Location             @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  equipment InstalledEquipment[]
+}
+
+// ============================================================
+// INSPECTION RECOMMENDATIONS (engine output, approval workflow)
+// ============================================================
+model Recommendation {
+  id                 String    @id @default(cuid())
+  inspectionId       String?
+  locationId         String
+  installedEquipmentId String?
+  dispenserId        String?
+  consumableId       String?
+  kind               String    // NO_ACTION | MONITOR | MAINTENANCE | REPLACEMENT_RECOMMENDED | IMMEDIATE_REPLACEMENT | CONSUMABLE_REPLENISHMENT
+  reason             String
+  score              Float?
+  priority           String    @default("MEDIUM") // LOW | MEDIUM | HIGH | CRITICAL
+  assignedToId       String?
+  status             String    @default("PROPOSED") // PROPOSED | APPROVED | REJECTED | SCHEDULED | IN_PROGRESS | DONE
+  approvedById       String?
+  scheduledDate      DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  inspection  Inspection?         @relation(fields: [inspectionId], references: [id])
+  location    Location            @relation(fields: [locationId], references: [id])
+  equipment   InstalledEquipment? @relation(fields: [installedEquipmentId], references: [id])
+  assignedTo  User?               @relation("RecommendationAssignee", fields: [assignedToId], references: [id])
+  approvedBy  User?               @relation("RecommendationApprover", fields: [approvedById], references: [id])
+
+  @@index([locationId])
+  @@index([status])
+}
+
+// ============================================================
+// MAINTENANCE RECORDS (interventions against recommendations)
+// ============================================================
+model MaintenanceRecord {
+  id               String   @id @default(cuid())
+  equipmentId      String?
+  recommendationId String?
+  kind             String   // PREVENTIVE | CORRECTIVE | REPLACEMENT | REPLENISHMENT
+  performedById    String?
+  performedAt      DateTime @default(now())
+  notes            String?
+  cost             Float?
+
+  performedBy User? @relation("MaintenancePerformer", fields: [performedById], references: [id])
+}
+

@@ -540,3 +540,60 @@ ALTER TABLE "MonthlyConsumption" ADD CONSTRAINT "MonthlyConsumption_consumableId
 -- AddForeignKey
 ALTER TABLE "MonthlyConsumption" ADD CONSTRAINT "MonthlyConsumption_locationId_fkey" FOREIGN KEY ("locationId") REFERENCES "Location"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
+
+-- ============================================================
+-- MIGRATION 2026-12-08: contracts, ownership, recommendations,
+-- maintenance records (HEMS functional enhancement spec §10/§12)
+-- ============================================================
+ALTER TABLE "InstalledEquipment" ADD COLUMN IF NOT EXISTS "serialNumber" TEXT;
+ALTER TABLE "InstalledEquipment" ADD COLUMN IF NOT EXISTS "ownership" TEXT NOT NULL DEFAULT 'NENCHEM_OWNED';
+ALTER TABLE "InstalledEquipment" ADD COLUMN IF NOT EXISTS "contractModel" TEXT NOT NULL DEFAULT 'RENTAL';
+ALTER TABLE "InstalledEquipment" ADD COLUMN IF NOT EXISTS "contractId" TEXT;
+ALTER TABLE "InstalledEquipment" ADD COLUMN IF NOT EXISTS "condition" TEXT NOT NULL DEFAULT 'GOOD';
+ALTER TABLE "InstalledEquipment" ADD COLUMN IF NOT EXISTS "status" TEXT NOT NULL DEFAULT 'ACTIVE';
+ALTER TABLE "InstalledEquipment" ADD COLUMN IF NOT EXISTS "installationDate" TIMESTAMP(3);
+ALTER TABLE "InstalledEquipment" ADD COLUMN IF NOT EXISTS "maintenanceResponsibility" TEXT NOT NULL DEFAULT 'NENCHEM';
+ALTER TABLE "InstalledEquipment" ADD COLUMN IF NOT EXISTS "replacementResponsibility" TEXT NOT NULL DEFAULT 'NENCHEM';
+ALTER TABLE "Inspection" ADD COLUMN IF NOT EXISTS "acceptedAt" TIMESTAMP(3);
+ALTER TABLE "Inspection" ADD COLUMN IF NOT EXISTS "lastLat" DOUBLE PRECISION;
+ALTER TABLE "Inspection" ADD COLUMN IF NOT EXISTS "lastLng" DOUBLE PRECISION;
+ALTER TABLE "Inspection" ADD COLUMN IF NOT EXISTS "lastLocationAt" TIMESTAMP(3);
+
+CREATE TABLE IF NOT EXISTS "Contract" (
+  "id" TEXT PRIMARY KEY,
+  "locationId" TEXT NOT NULL REFERENCES "Location"("id") ON DELETE CASCADE,
+  "code" TEXT NOT NULL UNIQUE,
+  "name" TEXT NOT NULL,
+  "model" TEXT NOT NULL DEFAULT 'RENTAL',
+  "startDate" TIMESTAMP(3), "endDate" TIMESTAMP(3),
+  "monthlyValue" DOUBLE PRECISION, "notes" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS "Recommendation" (
+  "id" TEXT PRIMARY KEY,
+  "inspectionId" TEXT REFERENCES "Inspection"("id"),
+  "locationId" TEXT NOT NULL REFERENCES "Location"("id"),
+  "installedEquipmentId" TEXT REFERENCES "InstalledEquipment"("id"),
+  "dispenserId" TEXT, "consumableId" TEXT,
+  "kind" TEXT NOT NULL,
+  "reason" TEXT NOT NULL,
+  "score" DOUBLE PRECISION,
+  "priority" TEXT NOT NULL DEFAULT 'MEDIUM',
+  "assignedToId" TEXT REFERENCES "User"("id"),
+  "status" TEXT NOT NULL DEFAULT 'PROPOSED',
+  "approvedById" TEXT REFERENCES "User"("id"),
+  "scheduledDate" TIMESTAMP(3),
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS "Recommendation_locationId_idx" ON "Recommendation"("locationId");
+CREATE INDEX IF NOT EXISTS "Recommendation_status_idx" ON "Recommendation"("status");
+CREATE TABLE IF NOT EXISTS "MaintenanceRecord" (
+  "id" TEXT PRIMARY KEY,
+  "equipmentId" TEXT, "recommendationId" TEXT,
+  "kind" TEXT NOT NULL,
+  "performedById" TEXT REFERENCES "User"("id"),
+  "performedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "notes" TEXT, "cost" DOUBLE PRECISION
+);

@@ -5,6 +5,8 @@ import { useNav } from "@/lib/nav-store"
 import { DashboardModule } from "@/components/modules/dashboard"
 import { InspectionsModule } from "@/components/modules/inspections"
 import { EquipmentModule } from "@/components/modules/equipment"
+import { DispensersModule } from "@/components/modules/dispensers"
+import { ConsumablesModule } from "@/components/modules/consumables"
 import { CapaModule } from "@/components/modules/capa"
 import { DefectsModule } from "@/components/modules/defects"
 import { AlertsModule } from "@/components/modules/alerts"
@@ -33,6 +35,8 @@ export default function Home() {
           {view === "dashboard" && <DashboardModule />}
           {view === "inspections" && <InspectionsModule />}
           {view === "equipment" && <EquipmentModule />}
+          {view === "dispensers" && <DispensersModule />}
+          {view === "consumables" && <ConsumablesModule />}
           {view === "agenda" && <AgendaModule />}
           {view === "capa" && <CapaModule />}
           {view === "defects" && <DefectsModule />}

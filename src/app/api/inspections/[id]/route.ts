@@ -3,6 +3,7 @@ import { ok, err, isDbWriteError, DB_WRITE_UNAVAILABLE } from "@/lib/api"
 import { requireAuthOrDemo, audit } from "@/lib/auth-guard"
 import { can } from "@/lib/permissions"
 import { Prisma } from "@prisma/client"
+import { computeResult, recommendationForFinding, globalRecommendation } from "@/lib/scoring"
 
 interface RouteCtx {
   params: Promise<{ id: string }>
@@ -51,6 +52,7 @@ export async function GET(req: Request, { params }: RouteCtx) {
         orderBy: { timestamp: "desc" },
       },
       photos: true,
+      recommendations: { orderBy: { createdAt: "desc" } },
       capas: { select: { id: true, title: true, status: true, severity: true } },
       defects: { select: { id: true, title: true, severity: true, status: true } },
     },
@@ -131,6 +133,22 @@ export async function PUT(req: Request, { params }: RouteCtx) {
     return err(`Cannot transition from ${existing.status} to ${targetStatus}`, 400)
   }
 
+  // Mandatory criteria must be answered before SUBMITTED (spec §6) —
+  // counting both the stored responses and the ones arriving in this request.
+  if (targetStatus === "SUBMITTED") {
+    const mandatoryItems = await db.inspectionItem.findMany({
+      where: { inspectionId: id, templateItem: { mandatory: true } },
+      select: { id: true, response: true },
+    })
+    const incoming = new Map(
+      (Array.isArray(body.items) ? body.items : []).map((it: { id?: string; response?: string | null }) => [it.id, it.response]),
+    )
+    const missing = mandatoryItems.filter((it) => !it.response && !incoming.get(it.id)).length
+    if (missing > 0) {
+      return err(`Inspecção incompleta: ${missing} critério(s) obrigatório(s) sem resposta`, 400)
+    }
+  }
+
   // Compose update payload
   const update: Prisma.InspectionUpdateInput = {
     status: targetStatus,
@@ -189,17 +207,24 @@ export async function PUT(req: Request, { params }: RouteCtx) {
         })
       }
 
-      // Recompute compliance percentage (responses weighted equally for simplicity)
+      // Weighted 1–5 scoring with critical override (spec §5)
       const refreshed = await tx.inspectionItem.findMany({
         where: { inspectionId: id, response: { not: null } },
+        include: { templateItem: { select: { scoringMethod: true, weight: true, mandatory: true } } },
       })
+      const result = computeResult(
+        refreshed.map((r) => ({
+          response: r.response,
+          severity: r.severity,
+          scoringMethod: r.templateItem?.scoringMethod,
+          weight: r.templateItem?.weight,
+          mandatory: r.templateItem?.mandatory,
+        })),
+      )
+      const pct = result.compliancePercent ?? 0
       if (refreshed.length) {
-        const weights: Record<string, number> = { COMPLIANT: 1, PARTIALLY_COMPLIANT: 0.5, NON_COMPLIANT: 0, NOT_APPLICABLE: 1 }
-        const sum = refreshed.reduce((s, r) => s + (weights[r.response ?? ""] ?? 0), 0)
-        const pct = Math.round((sum / refreshed.length) * 100)
-        const criticalCount = refreshed.filter((r) => r.severity === "CRITICAL" && r.response === "NON_COMPLIANT").length
-        update.overallScore = pct / 100
-        update.compliancePercent = pct
+        update.overallScore = result.avgScore
+        update.compliancePercent = result.compliancePercent
 
         // Auto-create a Defect for every critical non-compliant item
         for (const r of refreshed) {
@@ -223,7 +248,6 @@ export async function PUT(req: Request, { params }: RouteCtx) {
                 resolutionDeadline: new Date(Date.now() + 7 * 86400000),
               },
             })
-            void criticalCount
           }
         }
 
@@ -249,6 +273,50 @@ export async function PUT(req: Request, { params }: RouteCtx) {
 
     // Apply the status update
     await tx.inspection.update({ where: { id }, data: update })
+
+    // Recommendation engine (spec §9) — deterministic from findings + score
+    if (targetStatus === "SUBMITTED" || targetStatus === "APPROVED") {
+      const answered = await tx.inspectionItem.findMany({
+        where: { inspectionId: id, response: { not: null } },
+        include: { templateItem: { select: { question: true, scoringMethod: true, weight: true, mandatory: true } } },
+      })
+      const res = computeResult(
+        answered.map((r) => ({
+          response: r.response,
+          severity: r.severity,
+          scoringMethod: r.templateItem?.scoringMethod,
+          weight: r.templateItem?.weight,
+          mandatory: r.templateItem?.mandatory,
+        })),
+      )
+      const ownership = await tx.installedEquipment.findFirst({
+        where: { locationId: existing.locationId },
+        select: { ownership: true, contractModel: true },
+      })
+      const ownerNote = ownership
+        ? ownership.ownership === "NENCHEM_OWNED"
+          ? ` (equipamento ${ownership.contractModel === "RENTAL" ? "alugado" : ownership.contractModel.toLowerCase()} — intervenção sob responsabilidade NemChem)`
+          : " (equipamento do cliente — coordenar intervenção com o cliente)"
+        : ""
+      const drafts = answered
+        .map((r) => recommendationForFinding(r.severity, r.response, r.templateItem?.question ?? "Critério"))
+        .filter((x): x is NonNullable<typeof x> => x !== null)
+      const global = globalRecommendation(res.compliancePercent, res.criticalCount)
+      if (global) drafts.push(global)
+      for (const d of drafts) {
+        await tx.recommendation.create({
+          data: {
+            inspectionId: id,
+            locationId: existing.locationId,
+            kind: d.kind,
+            reason: `${d.reason}${ownerNote}`,
+            score: res.avgScore,
+            priority: d.priority,
+            status: "PROPOSED",
+          },
+        })
+      }
+    }
 
     // Notifications for downstream actors
     if (targetStatus === "SUBMITTED" && existing.inspectorId) {

@@ -49,6 +49,15 @@ function toLocalInput(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0")
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
+
+// Final classification from the 1–5 scale (spec §5): 90+ Excelente … <40 Crítico
+function classificationOf(compliancePercent: number | null | undefined): string {
+  if (compliancePercent == null) return "—"
+  const pct = compliancePercent
+  const label =
+    pct >= 90 ? "5 — Excelente" : pct >= 75 ? "4 — Bom" : pct >= 60 ? "3 — Suficiente" : pct >= 40 ? "2 — Insuficiente" : "1 — Crítico"
+  return `${label} (${pct}%)`
+}
 import { useAppI18n } from "@/components/i18n/app-i18n"
 import { cn } from "@/lib/utils"
 
@@ -512,10 +521,10 @@ function InspectionDetail() {
       {/* Tabs */}
       <Tabs defaultValue="overview">
         <TabsList className="w-full justify-start overflow-x-auto">
-          <TabsTrigger value="overview"><Eye className="h-4 w-4 mr-1" /> {t("Overview")}</TabsTrigger>
-          <TabsTrigger value="checklist"><ListChecks className="h-4 w-4 mr-1" /> {t("Checklist")} ({inspection.items?.length ?? 0})</TabsTrigger>
-          <TabsTrigger value="history"><HistoryIcon className="h-4 w-4 mr-1" /> {t("History")}</TabsTrigger>
-          <TabsTrigger value="photos"><ImageIcon className="h-4 w-4 mr-1" /> {t("Photos")} ({inspection.photos?.length ?? 0})</TabsTrigger>
+          <TabsTrigger value="overview"><Eye className="h-4 w-4 mr-1" /> Resumo</TabsTrigger>
+          <TabsTrigger value="checklist"><ListChecks className="h-4 w-4 mr-1" /> Detalhes ({inspection.items?.length ?? 0})</TabsTrigger>
+          <TabsTrigger value="history"><HistoryIcon className="h-4 w-4 mr-1" /> Histórico</TabsTrigger>
+          <TabsTrigger value="photos"><ImageIcon className="h-4 w-4 mr-1" /> Evidências ({inspection.photos?.length ?? 0})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -550,7 +559,12 @@ function OverviewTab({ inspection }: { inspection: Inspection }) {
           <Row label={t("Created by")} value={inspection.createdBy?.name ?? "—"} />
           <Row label={t("Scheduled")} value={fmtDate(inspection.scheduledDate)} />
           <Row label={t("Completed")} value={inspection.completedDate ? fmtDate(inspection.completedDate) : "—"} />
+          <Row label={t("Inspection ID")} value={<span className="font-mono text-xs">{inspection.id}</span>} />
           <Row label={t("Compliance")} value={typeof inspection.compliancePercent === "number" ? `${inspection.compliancePercent}%` : "—"} />
+          <Row label="Classificação final" value={classificationOf(inspection.compliancePercent)} />
+          <Row label="Itens avaliados" value={`${inspection.items?.filter((i) => i.response).length ?? 0} / ${inspection.items?.length ?? 0}`} />
+          <Row label="Recomendações" value={inspection.recommendations?.length ? `${inspection.recommendations.length} — ${[...new Set(inspection.recommendations.map((r) => r.kind))].join(", ")}` : "—"} />
+          <Row label="Falhas críticas" value={inspection.items?.filter((i) => i.severity === "CRITICAL" && i.response === "NON_COMPLIANT").length ? `${inspection.items.filter((i) => i.severity === "CRITICAL" && i.response === "NON_COMPLIANT").length}` : "0"} />
         </CardContent>
       </Card>
 
@@ -625,24 +639,95 @@ function HistoryTab({ inspection }: { inspection: Inspection }) {
 
 function PhotosTab({ inspection }: { inspection: Inspection }) {
   const { t } = useAppI18n()
+  const [uploading, setUploading] = useState(false)
+  const [caption, setCaption] = useState("")
   const photos = inspection.photos ?? []
-  if (photos.length === 0) {
-    return <EmptyState title={t("No photos")} description={t("Photos attached to this inspection will appear here.")} icon={Camera} />
+
+  // Compress client-side (max 1200px, JPEG q0.8) so evidence fits the 2MB
+  // upload limit even from mobile cameras (spec §8 / §13).
+  const compress = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const img = new Image()
+      const reader = new FileReader()
+      reader.onload = () => { img.src = String(reader.result) }
+      reader.onerror = reject
+      img.onload = () => {
+        const scale = Math.min(1, 1200 / Math.max(img.width, img.height))
+        const canvas = document.createElement("canvas")
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height)
+        resolve(canvas.toDataURL("image/jpeg", 0.8))
+      }
+      img.onerror = reject
+      reader.readAsDataURL(file)
+    })
+
+  const onUpload = async (files: FileList | null) => {
+    if (!files?.length) return
+    setUploading(true)
+    try {
+      for (const file of Array.from(files)) {
+        const dataUrl = await compress(file)
+        const up = await fetch("/api/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataUrl, filename: file.name }),
+        })
+        if (!up.ok) throw new Error((await up.json().catch(() => ({}))).error || "Upload failed")
+        const { url } = await up.json()
+        await fetch(`/api/inspections/${inspection.id}/photos`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageUrl: url, caption: caption || file.name, type: "GENERAL" }),
+        })
+      }
+      toast.success("Evidência carregada com sucesso")
+      setCaption("")
+    } catch (e) {
+      toast.error((e as Error).message || "Falha no upload")
+    } finally {
+      setUploading(false)
+    }
   }
+
   return (
-    <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-      {photos.map((p) => (
-        <Card key={p.id} className="overflow-hidden">
-          <div className="aspect-square bg-muted">
-            <img src={p.imageUrl} alt={p.caption ?? t("Inspection photo")} className="h-full w-full object-cover" />
-          </div>
-          {p.caption && (
-            <CardContent className="p-2">
-              <p className="text-xs text-muted-foreground truncate">{p.caption}</p>
-            </CardContent>
-          )}
-        </Card>
-      ))}
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
+        <div className="flex-1 space-y-1">
+          <Label htmlFor="evidence-caption">Descrição da evidência</Label>
+          <Input id="evidence-caption" value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Ex.: Dispensador D03 — vedante danificado" />
+        </div>
+        <label className="inline-flex items-center gap-2 rounded-md bg-primary text-primary-foreground text-sm font-medium h-9 px-3 cursor-pointer hover:bg-primary/90">
+          <Camera className="h-4 w-4" />
+          {uploading ? "A carregar…" : "Adicionar fotografias"}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            className="hidden"
+            disabled={uploading}
+            onChange={(e) => onUpload(e.target.files)}
+          />
+        </label>
+      </div>
+      {photos.length === 0 ? (
+        <EmptyState title={t("No photos")} description={t("Photos attached to this inspection will appear here.")} icon={Camera} />
+      ) : (
+        <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+          {photos.map((p) => (
+            <Card key={p.id} className="overflow-hidden">
+              <div className="aspect-square bg-muted">
+                <img src={p.imageUrl} alt={p.caption ?? t("Inspection photo")} className="h-full w-full object-cover cursor-zoom-in" onClick={() => window.open(p.imageUrl, "_blank")} />
+              </div>
+              <CardContent className="p-2">
+                <p className="text-xs text-muted-foreground truncate">{p.caption ?? "—"}</p>
+                <p className="text-[10px] text-muted-foreground/70">{p.createdAt ? new Date(p.createdAt).toLocaleString("pt-PT") : ""}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -728,7 +813,7 @@ function InspectionActions({
   })
 
   useEffect(() => {
-    const active = role === "INSPECTOR" && ["ACCEPTED", "IN_PROGRESS"].includes(status)
+    const active = role === "INSPECTOR" && ["ACCEPTED", "IN_PROGRESS"].includes(inspection.status)
     const geo = typeof navigator !== "undefined" ? navigator.geolocation : null
     if (!active || !geo) {
       if (watchIdRef.current !== null && geo) geo.clearWatch(watchIdRef.current)
@@ -764,7 +849,7 @@ function InspectionActions({
       if (watchIdRef.current !== null) geo.clearWatch(watchIdRef.current)
       watchIdRef.current = null
     }
-  }, [status, role, inspection.id])
+  }, [inspection.status, role, inspection.id])
 
   const { data: users } = useApi<User[]>(["users", "list"], "/api/users")
   const inspectors = (users ?? []).filter((u) => u.role === "INSPECTOR" && u.active)

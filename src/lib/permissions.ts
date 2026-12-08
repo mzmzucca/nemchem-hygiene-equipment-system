@@ -112,21 +112,21 @@ export const PERMISSIONS: Record<Role, Capability[]> = {
  */
 export const NAV_ACCESS: Record<Role, string[]> = {
   ADMIN: [
-    "dashboard", "equipment", "inspections", "agenda", "reports", "notifications", "messages",
+    "dashboard", "equipment", "dispensers", "consumables", "inspections", "agenda", "reports", "notifications", "messages",
     "map", "team", "activity", "alerts", "capa", "defects",
     "users", "locations", "templates", "standards", "audit", "settings",
   ],
   CEO: [
-    "dashboard", "equipment", "inspections", "reports", "notifications", "messages",
+    "dashboard", "equipment", "dispensers", "consumables", "inspections", "reports", "notifications", "messages",
     "activity", "alerts", "capa", "audit",
   ],
   SUPERVISOR: [
-    "dashboard", "equipment", "inspections", "agenda", "reports", "notifications", "messages",
+    "dashboard", "equipment", "dispensers", "consumables", "inspections", "agenda", "reports", "notifications", "messages",
     "map", "team", "activity", "alerts", "capa", "defects",
     "locations", "standards", "audit",
   ],
   INSPECTOR: [
-    "dashboard", "equipment", "inspections", "notifications", "messages", "capa",
+    "dashboard", "equipment", "dispensers", "consumables", "inspections", "notifications", "messages", "capa",
   ],
 }
 

@@ -1,7 +1,7 @@
 // Shared types for the Hygiene Management System
 
 export type ViewKey =
-  | "dashboard" | "inspections" | "equipment" | "agenda" | "reports" | "notifications"
+  | "dashboard" | "inspections" | "equipment" | "dispensers" | "consumables" | "agenda" | "reports" | "notifications"
   | "messages" | "map" | "team" | "activity" | "alerts" | "capa" | "defects"
   | "users" | "locations" | "templates" | "standards" | "audit" | "settings"
 
@@ -85,6 +85,7 @@ export interface Inspection {
   items?: InspectionItem[]
   history?: InspectionHistory[]
   photos?: InspectionPhoto[]
+  recommendations?: { id: string; kind: string; reason: string; priority: string; status: string; score?: number | null; createdAt?: string }[]
   capas?: CAPA[]
   _count?: { items: number; history: number; photos: number; capas: number }
 }
