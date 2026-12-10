@@ -5,7 +5,7 @@ import {
   ShieldAlert, Wrench, CalendarClock, RefreshCw, ArrowRight,
   Activity as ActivityIcon, FileCheck2, Trophy, MapPin, Layers,
   CircleCheckBig, CircleAlert, CircleDashed, CircleX, Plus,
-  Gauge, Target, Sparkles, Handshake, CreditCard,
+  Gauge, Target, Sparkles, Handshake, CreditCard, PlayCircle, Eye,
 } from "lucide-react"
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -22,7 +22,7 @@ import { usePermissions } from "@/hooks/use-permissions"
 import { useAppI18n } from "@/components/i18n/app-i18n"
 import { useNav } from "@/lib/nav-store"
 import { INSPECTION_STATUS, complianceColor } from "@/lib/labels"
-import type { DashboardData, Inspection } from "@/lib/types"
+import type { DashboardData, InspectorAssignmentRow } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 // Approved palette (no indigo / blue). Aligned with statusColor helpers.
@@ -611,23 +611,40 @@ function SupervisorDashboard() {
 // ============================================================
 
 function InspectorDashboard() {
-  const { data, isLoading, refetch, isFetching, isError } = useDashboard()
+  const { data, isLoading, refetch, isFetching, isError } = useApi<InspectorAssignmentRow[]>(
+    ["inspector", "my-list"], "/api/inspector/inspections",
+  )
   const { t } = useAppI18n()
-  const { goToInspection, goToInspect } = useNav()
-  const { data: inspections } = useApi<Inspection[]>(["inspector", "my-list"], "/api/inspections")
+  const { goToMyInspection } = useNav()
 
   if (isLoading) return <DashboardSkeleton title={t("My Dashboard")} cards={6} />
   if (isError || !data) return <DashboardError onRetry={() => refetch()} />
 
-  const { kpis, statusBreakdown } = data
-  const mine = inspections ?? []
-  const find = (s: string) => statusBreakdown.find((x) => x.status === s)?.count ?? 0
-
-  const upcoming = mine.filter((i) => ["ASSIGNED", "ACCEPTED"].includes(i.status))
-  const returned = mine.filter((i) => i.status === "RETURNED")
-  const recentlyCompleted = mine
-    .filter((i) => ["CLOSED", "APPROVED"].includes(i.status))
+  const rows = data ?? []
+  const find = (s: string) => rows.filter((r) => r.status === s).length
+  const pendingAcceptance = find("ASSIGNED") + find("PENDING")
+  const accepted = find("ACCEPTED")
+  const inProgress = find("IN_PROGRESS") + find("DRAFT")
+  const submitted = find("SUBMITTED") + find("UNDER_REVIEW")
+  const totalAssigned = rows.filter((r) => !["APPROVED", "CLOSED", "DECLINED"].includes(r.status)).length
+  const upcoming = rows
+    .filter((r) => ["PENDING", "ASSIGNED", "ACCEPTED", "RETURNED"].includes(r.status))
+    .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))
     .slice(0, 5)
+  const returned = rows.filter((r) => r.status === "RETURNED")
+  const recentlyCompleted = rows.filter((r) => ["APPROVED", "CLOSED"].includes(r.status)).slice(0, 5)
+
+  const actionFor = (r: InspectorAssignmentRow) => {
+    if (["ASSIGNED", "PENDING"].includes(r.status))
+      return { label: t("Review & Accept"), variant: "outline" as const, icon: Eye }
+    if (["ACCEPTED"].includes(r.status))
+      return { label: t("Start inspection"), variant: "default" as const, icon: PlayCircle }
+    if (["IN_PROGRESS", "DRAFT"].includes(r.status))
+      return { label: t("Continue inspection"), variant: "default" as const, icon: PlayCircle }
+    if (["RETURNED"].includes(r.status))
+      return { label: t("Correct & Resubmit"), variant: "destructive" as const, icon: Wrench }
+    return { label: t("View submitted inspection"), variant: "outline" as const, icon: Eye }
+  }
 
   return (
     <div className="space-y-6">
@@ -643,12 +660,12 @@ function InspectorDashboard() {
       />
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3">
-        <KpiCard title={t("Pending Acceptance")} value={find("ASSIGNED")} icon={Clock} accent="amber" />
-        <KpiCard title={t("Assigned")} value={upcoming.length} icon={ClipboardCheck} accent="sky" />
-        <KpiCard title={t("In Progress")} value={kpis.inProgress} icon={Layers} accent="violet" />
-        <KpiCard title={t("Returned")} value={returned.length} icon={CircleX} accent={returned.length > 0 ? "rose" : "default"} />
-        <KpiCard title={t("Drafts")} value={find("DRAFT")} icon={FileCheck2} accent="teal" />
-        <KpiCard title={t("Completed")} value={kpis.completed} icon={CheckCircle2} accent="emerald" />
+        <KpiCard title={t("Total Assigned Inspections")} value={totalAssigned} icon={ClipboardCheck} accent="sky" hint={t("not yet approved or closed")} />
+        <KpiCard title={t("Pending Acceptance")} value={pendingAcceptance} icon={Clock} accent={pendingAcceptance > 0 ? "amber" : "default"} hint={t("awaiting your acceptance")} />
+        <KpiCard title={t("Accepted")} value={accepted} icon={CircleCheckBig} accent="teal" hint={t("ready to start")} />
+        <KpiCard title={t("In Progress")} value={inProgress} icon={Layers} accent="violet" hint={`${find("DRAFT")} ${t("drafts").toLowerCase()}`} />
+        <KpiCard title={t("Submitted")} value={submitted} icon={FileCheck2} accent="emerald" hint={t("in Supervisor review")} />
+        <KpiCard title={t("Upcoming Inspections")} value={upcoming.length} icon={CalendarClock} accent="cyan" hint={t("scheduled next")} />
       </div>
 
       {returned.length > 0 && (
@@ -661,17 +678,17 @@ function InspectorDashboard() {
             <CardDescription className="text-xs">{t("These inspections need your immediate attention")}</CardDescription>
           </CardHeader>
           <CardContent className="pt-0 space-y-2">
-            {returned.map((i) => (
+            {returned.map((r) => (
               <button
-                key={i.id}
-                onClick={() => goToInspect(i.id)}
+                key={r.id}
+                onClick={() => goToMyInspection(r.id)}
                 className="w-full text-left rounded-lg border border-rose-200 dark:border-rose-900/50 bg-background p-3 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold truncate">{i.title}</p>
+                    <p className="font-semibold truncate">{r.title}</p>
                     <p className="text-xs text-muted-foreground truncate">
-                      {i.location?.name ?? "—"} · {i.reviewComments ? `"${i.reviewComments.slice(0, 80)}${i.reviewComments.length > 80 ? "…" : ""}"` : t("See review comments")}
+                      {r.location.name} · {r.reviewComments ? `"${r.reviewComments.slice(0, 80)}${r.reviewComments.length > 80 ? "…" : ""}"` : t("See review comments")}
                     </p>
                   </div>
                   <span className="inline-flex items-center rounded-md bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white shrink-0">
@@ -690,43 +707,50 @@ function InspectorDashboard() {
             <ClipboardCheck className="h-4 w-4 text-teal-600" />
             {t("My Upcoming Inspections")}
           </CardTitle>
-          <CardDescription className="text-xs">{t("Tap to start or continue")}</CardDescription>
+          <CardDescription className="text-xs">{t("Tap to review, accept, start or continue — actions follow the assignment status")}</CardDescription>
         </CardHeader>
         <CardContent className="pt-0">
           {upcoming.length === 0 ? (
             <EmptyState title={t("No upcoming inspections")} description={t("Assigned inspections will appear here.")} icon={CircleDashed} />
           ) : (
             <div className="space-y-3">
-              {upcoming.map((i) => (
-                <div key={i.id} className="rounded-lg border p-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <button
-                    onClick={() => goToInspection(i.id)}
-                    className="min-w-0 flex-1 text-left"
-                  >
-                    <p className="font-medium truncate">{i.title}</p>
-                    <p className="text-xs text-muted-foreground truncate flex items-center gap-1.5 mt-0.5">
-                      <MapPin className="h-3 w-3" />
-                      {i.location?.name ?? "—"}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate flex items-center gap-1.5 mt-0.5">
-                      <CalendarClock className="h-3 w-3" />
-                      {t("Scheduled")}: {fmtDateTime(i.scheduledDate)}
-                    </p>
-                  </button>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <StatusBadge status={i.status} label={t(INSPECTION_STATUS[i.status] ?? i.status)} />
-                    {i.status === "ACCEPTED" ? (
-                      <Button size="sm" onClick={() => goToInspect(i.id)} className="h-10 px-4">
-                        {t("Inspect")}
+              {upcoming.map((r) => {
+                const act = actionFor(r)
+                const ActionIcon = act.icon
+                return (
+                  <div key={r.id} className="rounded-lg border p-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <button onClick={() => goToMyInspection(r.id)} className="min-w-0 flex-1 text-left">
+                      <p className="font-medium truncate">{r.title}</p>
+                      <p className="text-xs text-muted-foreground truncate flex items-center gap-1.5 mt-0.5">
+                        <MapPin className="h-3 w-3" />
+                        {r.location.name}
+                        <span className="inline-flex gap-1 ml-1">
+                          {r.contractModels.map((m) => (
+                            <span key={m} className={cn(
+                              "rounded px-1 py-px text-[10px] font-semibold",
+                              m === "FOL" ? "bg-teal-100 text-teal-800 dark:bg-teal-950/40 dark:text-teal-300"
+                                : m === "RENTAL" ? "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                                : "bg-muted text-muted-foreground",
+                            )}>{m === "RENTAL" ? "Rental" : m}</span>
+                          ))}
+                        </span>
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate flex items-center gap-1.5 mt-0.5">
+                        <CalendarClock className="h-3 w-3" />
+                        {t("Scheduled")}: {fmtDateTime(r.scheduledDate)}
+                        <span className="ml-1">{r.expectedEquipment.length} {t("dispensers").toLowerCase()} · {r.expectedConsumables.length} {t("consumables").toLowerCase()}</span>
+                      </p>
+                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <StatusBadge status={r.status} label={t(INSPECTION_STATUS[r.status] ?? r.status)} />
+                      <Button size="sm" variant={act.variant} onClick={() => goToMyInspection(r.id)} className="h-10 px-4">
+                        <ActionIcon className="h-4 w-4 mr-1.5" />
+                        {act.label}
                       </Button>
-                    ) : (
-                      <Button size="sm" variant="outline" onClick={() => goToInspection(i.id)} className="h-10 px-4">
-                        {t("Start")}
-                      </Button>
-                    )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </CardContent>
@@ -744,23 +768,23 @@ function InspectorDashboard() {
             <EmptyState title={t("No completed inspections")} description={t("Your closed inspections will appear here.")} icon={CircleDashed} />
           ) : (
             <div className="space-y-2">
-              {recentlyCompleted.map((i) => (
+              {recentlyCompleted.map((r) => (
                 <button
-                  key={i.id}
-                  onClick={() => goToInspection(i.id)}
+                  key={r.id}
+                  onClick={() => goToMyInspection(r.id)}
                   className="w-full text-left rounded-md border p-3 hover:bg-accent/40 transition-colors flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium truncate">{i.title}</p>
-                    <p className="text-xs text-muted-foreground truncate">{i.location?.name ?? "—"}</p>
+                    <p className="font-medium truncate">{r.title}</p>
+                    <p className="text-xs text-muted-foreground truncate">{r.location.name}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {typeof i.compliancePercent === "number" && (
-                      <span className={cn("text-sm font-bold tabular-nums", complianceColor(i.compliancePercent))}>
-                        {i.compliancePercent}%
+                    {typeof r.compliancePercent === "number" && (
+                      <span className={cn("text-sm font-bold tabular-nums", complianceColor(r.compliancePercent))}>
+                        {r.compliancePercent}%
                       </span>
                     )}
-                    <StatusBadge status={i.status} label={t(INSPECTION_STATUS[i.status] ?? i.status)} />
+                    <StatusBadge status={r.status} label={t(INSPECTION_STATUS[r.status] ?? r.status)} />
                   </div>
                 </button>
               ))}

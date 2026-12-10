@@ -131,6 +131,8 @@ model Inspection {
   reviewComments   String?
   correctionNotes  String?
   acceptedAt       DateTime?
+  startedAt        DateTime?
+  inspectorComments String?  // §12 — general comments for the whole inspection
   lastLat          Float?
   lastLng          Float?
   lastLocationAt   DateTime?
@@ -150,6 +152,9 @@ model Inspection {
   capas       CAPA[]
   defects     Defect[]
   alerts      Alert[]
+  equipmentInspections   EquipmentInspection[]
+  consumableInspections  ConsumableInspection[]
+  observations           InspectionObservation[]
 
   @@index([inspectorId])
   @@index([locationId])
@@ -177,14 +182,20 @@ model InspectionPhoto {
   id            String   @id @default(cuid())
   inspectionId  String
   itemId        String?
+  equipmentInspectionId   String?
+  consumableInspectionId  String?
+  observationId           String?
   imageUrl      String
   caption       String?
   type          String   @default("GENERAL") // BEFORE | AFTER | GENERAL | EVIDENCE
   isInternal    Boolean  @default(false) // internal photos excluded from client reports
   createdAt     DateTime @default(now())
 
-  inspection Inspection       @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
-  item       InspectionItem?  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  inspection          Inspection            @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  item                InspectionItem?       @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  equipmentInspection EquipmentInspection?  @relation(fields: [equipmentInspectionId], references: [id], onDelete: Cascade)
+  consumableInspection ConsumableInspection? @relation(fields: [consumableInspectionId], references: [id], onDelete: Cascade)
+  observation         InspectionObservation? @relation(fields: [observationId], references: [id], onDelete: Cascade)
 }
 
 model InspectionHistory {
@@ -395,6 +406,7 @@ model Consumable {
 
   dispensers      DispenserConsumable[]
   consumption     MonthlyConsumption[]
+  consumableInspections ConsumableInspection[]
 }
 
 // ============================================================
@@ -439,6 +451,7 @@ model InstalledEquipment {
   consumption   MonthlyConsumption[]
   recommendations Recommendation[]
   contracts       Contract[]
+  equipmentInspections EquipmentInspection[]
 }
 
 // ============================================================
@@ -539,3 +552,80 @@ model MaintenanceRecord {
   performedBy User? @relation("MaintenancePerformer", fields: [performedById], references: [id])
 }
 
+
+// ============================================================
+// Inspector field-execution records (spec §9-§12)
+// ============================================================
+
+model EquipmentInspection {
+  id                   String   @id @default(cuid())
+  inspectionId         String
+  installedEquipmentId String
+  // §9.1 exact physical location confirmed by the inspector
+  exactLocation        String?
+  // §9.2 physical assessment criteria
+  physicalCondition    String?  // GOOD | FAIR | POOR | DAMAGED
+  functionality        String?  // FUNCTIONAL | PARTIALLY_FUNCTIONAL | NOT_FUNCTIONAL
+  installationCondition String? // GOOD | NEEDS_ATTENTION | POOR
+  cleanliness          String?  // CLEAN | NEEDS_CLEANING | DIRTY
+  batteryLevel         String?  // GOOD | LOW | NOT_APPLICABLE
+  dispensingMechanism  String?  // WORKING | PARTIALLY_WORKING | NOT_WORKING | NOT_APPLICABLE
+  // §9.3 overall evaluation
+  overallCondition     String?  // GOOD | FAIR | POOR | DAMAGED | NOT_OPERATIONAL | NEEDS_REPLACEMENT
+  maintenanceRequired  Boolean?
+  replacementRequired  Boolean?
+  recommendedAction    String?  // NO_ACTION_REQUIRED | CLEANING | MINOR_MAINTENANCE | TECHNICAL_MAINTENANCE | REPAIR | REPLACEMENT | FURTHER_ASSESSMENT
+  // §9.4 problem description (conditionally mandatory)
+  problemDescription   String?
+  status               String   @default("PENDING") // PENDING | COMPLETED
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  inspection         Inspection          @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  installedEquipment InstalledEquipment @relation(fields: [installedEquipmentId], references: [id])
+  photos             InspectionPhoto[]
+
+  @@unique([inspectionId, installedEquipmentId])
+  @@index([inspectionId])
+  @@index([installedEquipmentId])
+}
+
+model ConsumableInspection {
+  id            String  @id @default(cuid())
+  inspectionId  String
+  consumableId  String
+  // §10.2 — NOT_INSPECTED, OUT_OF_STOCK and quantity 0 are distinct states
+  availability  String  @default("NOT_INSPECTED") // AVAILABLE | OUT_OF_STOCK | NOT_INSPECTED
+  quantityFound Float?
+  condition     String? // GOOD | FAIR | POOR | DAMAGED | NOT_APPLICABLE
+  observations  String?
+  status        String  @default("PENDING") // PENDING | COMPLETED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  consumable Consumable @relation(fields: [consumableId], references: [id])
+  photos     InspectionPhoto[]
+
+  @@unique([inspectionId, consumableId])
+  @@index([inspectionId])
+  @@index([consumableId])
+}
+
+model InspectionObservation {
+  id            String   @id @default(cuid())
+  inspectionId  String
+  // §11 — MISSING_EQUIPMENT | ADDITIONAL_EQUIPMENT | UNREGISTERED_EQUIPMENT |
+  //       MISSING_CONSUMABLE | ADDITIONAL_CONSUMABLE | UNREGISTERED_PRODUCT | LOCATION_ISSUE | OTHER
+  type          String
+  description   String
+  quantityFound Float?
+  exactLocation String?
+  relatedRef    String?  // asset code / product code when known
+  createdAt     DateTime @default(now())
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  photos     InspectionPhoto[]
+
+  @@index([inspectionId])
+}

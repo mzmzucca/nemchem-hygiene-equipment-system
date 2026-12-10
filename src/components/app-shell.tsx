@@ -6,7 +6,7 @@ import {
   LayoutDashboard, ClipboardCheck, CalendarDays, BarChart3, Bell,
   Mail, MapPin, Users2, Activity, AlertTriangle, ShieldCheck, Wrench,
   Users, MapPinned, FileSpreadsheet, Settings2, ScrollText, Cog, Boxes,
-  Menu, X, Sun, Moon, Building2, Handshake,
+  Menu, X, Sun, Moon, Building2, Handshake, ClipboardList, History, CircleUser,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useNav } from "@/lib/nav-store"
@@ -40,13 +40,16 @@ const NAV_ITEMS: { key: ViewKey; label: string; icon: typeof LayoutDashboard; gr
   { key: "settings", label: "Settings", icon: Cog, group: "Admin" },
   { key: "notifications", label: "Notifications", icon: Bell, group: "Comms" },
   { key: "messages", label: "Messages", icon: Mail, group: "Comms" },
+  { key: "my-inspections", label: "My Inspections", icon: ClipboardList, group: "Field" },
+  { key: "history", label: "Inspection History", icon: History, group: "Field" },
+  { key: "profile", label: "My Profile", icon: CircleUser, group: "Account" },
 ]
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { view, setView } = useNav()
   const [mobileOpen, setMobileOpen] = useState(false)
   const { theme, setTheme } = useTheme()
-  const { allowedNav } = usePermissions()
+  const { allowedNav, role } = usePermissions()
   const { t } = useAppI18n()
 
   const visibleItems = NAV_ITEMS.filter((n) => allowedNav.includes(n.key))
@@ -139,8 +142,31 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {mobileOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMobileOpen(false)} />}
 
-        <main className="flex-1 min-w-0 flex flex-col">{children}</main>
+        <main className={cn("flex-1 min-w-0 flex flex-col", role === "INSPECTOR" && "pb-16 lg:pb-0")}>{children}</main>
       </div>
+
+      {/* §3 — compact mobile navigation for the Inspector (mobile-first profile) */}
+      {role === "INSPECTOR" && (
+        <nav className="fixed bottom-0 inset-x-0 z-40 lg:hidden border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 flex justify-around px-1 py-1.5">
+          {visibleItems.map((item) => {
+            const Icon = item.icon
+            const active = view === item.key
+            return (
+              <button
+                key={item.key}
+                onClick={() => handleNav(item.key)}
+                className={cn(
+                  "flex flex-col items-center gap-0.5 rounded-lg px-2 py-1 min-w-14 text-[10px] font-medium transition-colors",
+                  active ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                <Icon className={cn("h-5 w-5", active && "text-primary")} />
+                <span className="truncate max-w-[72px]">{t(item.label)}</span>
+              </button>
+            )
+          })}
+        </nav>
+      )}
     </div>
   )
 }

@@ -7,6 +7,8 @@ import { DashboardModule } from "@/components/modules/dashboard"
 import { ClientsModule } from "@/components/modules/clients"
 import { ContractsModule } from "@/components/modules/contracts"
 import { InspectionsModule } from "@/components/modules/inspections"
+import { MyInspectionsModule } from "@/components/modules/my-inspections"
+import { ProfileModule } from "@/components/modules/profile"
 import { EquipmentModule } from "@/components/modules/equipment"
 import { DispensersModule } from "@/components/modules/dispensers"
 import { ConsumablesModule } from "@/components/modules/consumables"
@@ -40,6 +42,9 @@ const MODULE_VIEWS: Partial<Record<ViewKey, ReactNode>> = {
   clients: <ClientsModule />,
   contracts: <ContractsModule />,
   inspections: <InspectionsModule />,
+  "my-inspections": <MyInspectionsModule mode="active" />,
+  history: <MyInspectionsModule mode="history" />,
+  profile: <ProfileModule />,
   equipment: <EquipmentModule />,
   dispensers: <DispensersModule />,
   consumables: <ConsumablesModule />,

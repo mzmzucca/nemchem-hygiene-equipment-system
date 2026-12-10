@@ -5,6 +5,7 @@ export type ViewKey =
   | "messages" | "map" | "team" | "activity" | "alerts" | "capa" | "defects"
   | "users" | "locations" | "templates" | "standards" | "audit" | "settings"
   | "clients" | "contracts"
+  | "my-inspections" | "history" | "profile"
 
 export interface User {
   id: string
@@ -304,4 +305,150 @@ export interface ContractRow {
   conditions: { good: number; fair: number; poor: number; critical: number }
   ownership: string
   maintenanceResponsibility: string
+}
+
+// ============================================================
+// Inspector profile (spec §3-§18)
+// ============================================================
+
+export interface InspectorAssignmentRow {
+  id: string
+  title: string
+  status: string
+  scheduledDate: string
+  completedDate?: string
+  acceptedAt?: string
+  startedAt?: string
+  declineReason?: string
+  reviewComments?: string
+  compliancePercent?: number
+  location: { id: string; name: string; code: string; facilityType: string; city?: string; address?: string }
+  assignedBy: string
+  contractModels: string[]
+  expectedEquipment: string[]
+  expectedEquipmentCount: number
+  expectedConsumables: string[]
+  equipmentDone: number
+  consumablesDone: number
+  observationsCount: number
+  photosCount: number
+}
+
+export interface EquipmentPhoto {
+  id: string
+  imageUrl: string
+  caption?: string | null
+  type: string
+  createdAt: string
+}
+
+export interface EquipmentRecord {
+  id: string
+  inspectionId: string
+  installedEquipmentId: string
+  exactLocation?: string | null
+  physicalCondition?: string | null
+  functionality?: string | null
+  installationCondition?: string | null
+  cleanliness?: string | null
+  batteryLevel?: string | null
+  dispensingMechanism?: string | null
+  overallCondition?: string | null
+  maintenanceRequired?: boolean | null
+  replacementRequired?: boolean | null
+  recommendedAction?: string | null
+  problemDescription?: string | null
+  status: string
+  createdAt: string
+  updatedAt: string
+  photos: EquipmentPhoto[]
+}
+
+export interface ConsumableRecord {
+  id: string
+  inspectionId: string
+  consumableId: string
+  availability: string
+  quantityFound?: number | null
+  condition?: string | null
+  observations?: string | null
+  status: string
+  createdAt: string
+  updatedAt: string
+  photos: EquipmentPhoto[]
+}
+
+export interface ObservationRecord {
+  id: string
+  inspectionId: string
+  type: string
+  description: string
+  quantityFound?: number | null
+  exactLocation?: string | null
+  relatedRef?: string | null
+  createdAt: string
+  photos: EquipmentPhoto[]
+}
+
+export interface InspectorExpectedEquipment {
+  installedEquipmentId: string
+  quantity: number
+  contractModel: string
+  contractId?: string
+  ownership: string
+  condition: string
+  serialNumber?: string
+  installationDate?: string
+  dispenser: { id: string; code: string; name: string; category: string; activationType: string }
+  previousInspectionDate?: string
+}
+
+export interface InspectorExpectedConsumable {
+  id: string
+  code: string
+  name: string
+  category: string
+  viaDispensers: string[]
+}
+
+export interface InspectorDetail {
+  inspection: {
+    id: string
+    title: string
+    status: string
+    scheduledDate: string
+    completedDate?: string
+    acceptedAt?: string
+    startedAt?: string
+    declineReason?: string
+    reviewComments?: string
+    correctionNotes?: string
+    compliancePercent?: number
+    inspectorComments?: string
+    createdAt: string
+    updatedAt: string
+  }
+  location: { id: string; name: string; code: string; facilityType: string; city?: string; address?: string; supervisorName?: string; supervisorPhone?: string } | null
+  assignedBy?: string | null
+  assignedByEmail?: string | null
+  inspector?: { name: string; email: string; phone?: string } | null
+  templateName?: string | null
+  expectedEquipment: InspectorExpectedEquipment[]
+  expectedConsumables: InspectorExpectedConsumable[]
+  equipmentRecords: EquipmentRecord[]
+  consumableRecords: ConsumableRecord[]
+  observations: ObservationRecord[]
+  canMutate: boolean
+}
+
+export interface ProfileData {
+  id: string
+  name: string
+  email: string
+  role: string
+  phone?: string
+  active: boolean
+  avatar?: string
+  memberSince: string
+  inspectionsAssigned: number
 }

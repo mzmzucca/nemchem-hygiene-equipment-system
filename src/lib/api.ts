@@ -4,8 +4,8 @@ export function ok(data: unknown, status = 200) {
   return NextResponse.json(data, { status })
 }
 
-export function err(message: string, status = 400) {
-  return NextResponse.json({ error: message }, { status })
+export function err(message: string, status = 400, extra?: Record<string, unknown>) {
+  return NextResponse.json({ error: message, ...extra }, { status })
 }
 
 export function getId(req: Request) {

@@ -126,7 +126,7 @@ export const NAV_ACCESS: Record<Role, string[]> = {
     "locations", "standards", "audit",
   ],
   INSPECTOR: [
-    "dashboard", "equipment", "dispensers", "consumables", "inspections", "notifications", "messages", "capa",
+    "dashboard", "my-inspections", "history", "notifications", "profile",
   ],
 }
 
