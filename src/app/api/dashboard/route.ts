@@ -35,6 +35,7 @@ export async function GET() {
     openCapas,
     overdueCapas,
     complianceAgg,
+    contractGroups,
   ] = await Promise.all([
     db.inspection.count({ where: scoped }),
     db.inspection.count({ where: { ...scoped, status: "CLOSED" } }),
@@ -58,6 +59,12 @@ export async function GET() {
     db.inspection.aggregate({
       _avg: { compliancePercent: true },
       where: { ...scoped, compliancePercent: { not: null } },
+    }),
+    // Spec §19 — FOL vs Rental contract split from active installations
+    db.installedEquipment.groupBy({
+      by: ["locationId", "contractModel"],
+      where: { status: "ACTIVE" },
+      _sum: { quantity: true },
     }),
   ])
 
@@ -165,6 +172,14 @@ export async function GET() {
       criticalViolations: criticalDefects,
       openCapas,
       overdueCapas,
+      contracts: {
+        fol: contractGroups.filter((g) => g.contractModel === "FOL").length,
+        rental: contractGroups.filter((g) => g.contractModel === "RENTAL").length,
+        directPurchase: contractGroups.filter((g) => g.contractModel === "DIRECT_PURCHASE").length,
+        other: contractGroups.filter((g) => !["FOL", "RENTAL", "DIRECT_PURCHASE"].includes(g.contractModel)).length,
+        unitsFOL: contractGroups.filter((g) => g.contractModel === "FOL").reduce((s, g) => s + (g._sum.quantity ?? 0), 0),
+        unitsRental: contractGroups.filter((g) => g.contractModel === "RENTAL").reduce((s, g) => s + (g._sum.quantity ?? 0), 0),
+      },
     },
     complianceTrend,
     locationPerformance,

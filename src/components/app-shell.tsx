@@ -6,7 +6,7 @@ import {
   LayoutDashboard, ClipboardCheck, CalendarDays, BarChart3, Bell,
   Mail, MapPin, Users2, Activity, AlertTriangle, ShieldCheck, Wrench,
   Users, MapPinned, FileSpreadsheet, Settings2, ScrollText, Cog, Boxes,
-  Menu, X, Sun, Moon,
+  Menu, X, Sun, Moon, Building2, Handshake,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useNav } from "@/lib/nav-store"
@@ -18,6 +18,8 @@ import { usePermissions } from "@/hooks/use-permissions"
 
 const NAV_ITEMS: { key: ViewKey; label: string; icon: typeof LayoutDashboard; group: string }[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Overview" },
+  { key: "clients", label: "Customers", icon: Building2, group: "Overview" },
+  { key: "contracts", label: "Contracts (FOL / Rental)", icon: Handshake, group: "Overview" },
   { key: "inspections", label: "Hygiene Inspections", icon: ClipboardCheck, group: "Core" },
   { key: "equipment", label: "Equipment & Inventory", icon: Boxes, group: "Core" },
   { key: "dispensers", label: "Dispensers (D01–D27)", icon: Wrench, group: "Core" },

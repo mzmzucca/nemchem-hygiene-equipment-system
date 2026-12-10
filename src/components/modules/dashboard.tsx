@@ -5,7 +5,7 @@ import {
   ShieldAlert, Wrench, CalendarClock, RefreshCw, ArrowRight,
   Activity as ActivityIcon, FileCheck2, Trophy, MapPin, Layers,
   CircleCheckBig, CircleAlert, CircleDashed, CircleX, Plus,
-  Gauge, Target, Sparkles,
+  Gauge, Target, Sparkles, Handshake, CreditCard,
 } from "lucide-react"
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -133,6 +133,8 @@ function AdminDashboard() {
         <KpiCard title={t("Critical Violations")} value={kpis.criticalViolations} icon={ShieldAlert} accent={kpis.criticalViolations > 0 ? "rose" : "emerald"} />
         <KpiCard title={t("Open CAPAs")} value={kpis.openCapas} icon={Wrench} accent="orange" />
         <KpiCard title={t("Overdue CAPAs")} value={kpis.overdueCapas} icon={CalendarClock} accent={kpis.overdueCapas > 0 ? "rose" : "default"} />
+        <KpiCard title={t("FOL contracts")} value={kpis.contracts.fol} icon={Handshake} accent="emerald" hint={`${kpis.contracts.unitsFOL} ${t("units installed").toLowerCase()}`} />
+        <KpiCard title={t("Rental contracts")} value={kpis.contracts.rental} icon={CreditCard} accent="amber" hint={`${kpis.contracts.unitsRental} ${t("units installed").toLowerCase()}`} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -157,6 +159,31 @@ function AdminDashboard() {
               <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number) => [`${v}%`, t("Compliance")]} />
               <Bar dataKey="compliance" fill="#10b981" radius={[6, 6, 0, 0]} name={t("Compliance")} />
             </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard title={t("Contract Distribution")} description={t("Installed units by contract model")}>
+          <ResponsiveContainer width="100%" height={260}>
+            <PieChart>
+              <Pie
+                data={[
+                  { name: "FOL", value: kpis.contracts.unitsFOL },
+                  { name: t("Rental"), value: kpis.contracts.unitsRental },
+                ]}
+                dataKey="value"
+                nameKey="name"
+                cx="50%"
+                cy="50%"
+                outerRadius={90}
+                innerRadius={50}
+                label={(e: { value?: number; name?: string }) => (e.value && e.value > 0 ? `${e.name}: ${e.value}` : "")}
+              >
+                <Cell fill="#0d9488" />
+                <Cell fill="#f59e0b" />
+              </Pie>
+              <Legend />
+              <Tooltip contentStyle={{ borderRadius: 8 }} formatter={(v: number, name: string) => [`${v} ${t("units").toLowerCase()}`, name]} />
+            </PieChart>
           </ResponsiveContainer>
         </ChartCard>
 
@@ -325,6 +352,8 @@ function CeoDashboard() {
         <KpiCard title={t("Total Inspections")} value={kpis.total} icon={ClipboardCheck} accent="teal" hint={`${kpis.completed} ${t("closed")}`} />
         <KpiCard title={t("Critical Violations")} value={kpis.criticalViolations} icon={ShieldAlert} accent={kpis.criticalViolations > 0 ? "rose" : "emerald"} hint={t("Open critical defects")} />
         <KpiCard title={t("CAPA Completion")} value={`${capaCompletionRate}%`} icon={Target} accent={capaCompletionRate >= 80 ? "emerald" : "amber"} hint={`${kpis.openCapas} ${t("open")}`} />
+        <KpiCard title={t("FOL contracts")} value={kpis.contracts.fol} icon={Handshake} accent="emerald" hint={`${kpis.contracts.unitsFOL} ${t("units installed").toLowerCase()}`} />
+        <KpiCard title={t("Rental contracts")} value={kpis.contracts.rental} icon={CreditCard} accent="amber" hint={`${kpis.contracts.unitsRental} ${t("units installed").toLowerCase()}`} />
       </div>
 
       <Card className="bg-gradient-to-br from-teal-50 via-emerald-50 to-amber-50 dark:from-teal-950/30 dark:via-emerald-950/20 dark:to-amber-950/20 border-teal-200/50">
@@ -359,6 +388,12 @@ function CeoDashboard() {
                 <span>{t("Monthly trend moving from")} <strong>{complianceTrend[0].compliance}%</strong> {t("to")} <strong>{complianceTrend[complianceTrend.length - 1].compliance}%</strong>.</span>
               </li>
             )}
+            <li className="flex gap-2">
+              <CreditCard className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+              <span>
+                {t("Contract portfolio")}: <strong>{kpis.contracts.fol}</strong> {t("FOL contracts")} ({kpis.contracts.unitsFOL} {t("units installed").toLowerCase()}) · <strong>{kpis.contracts.rental}</strong> {t("Rental contracts")} ({kpis.contracts.unitsRental} {t("units installed").toLowerCase()}).
+              </span>
+            </li>
           </ul>
         </CardContent>
       </Card>

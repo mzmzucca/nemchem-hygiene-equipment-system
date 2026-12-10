@@ -4,6 +4,7 @@ export type ViewKey =
   | "dashboard" | "inspections" | "equipment" | "dispensers" | "consumables" | "agenda" | "reports" | "notifications"
   | "messages" | "map" | "team" | "activity" | "alerts" | "capa" | "defects"
   | "users" | "locations" | "templates" | "standards" | "audit" | "settings"
+  | "clients" | "contracts"
 
 export interface User {
   id: string
@@ -242,10 +243,11 @@ export interface DashboardData {
     awaitingReview: number
     inProgress: number
     overdue: number
-    avgCompliance: number
-    criticalViolations: number
-    openCapas: number
-    overdueCapas: number
+  avgCompliance: number
+  criticalViolations: number
+  openCapas: number
+  overdueCapas: number
+  contracts: ContractSplit
   }
   complianceTrend: { month: string; compliance: number }[]
   locationPerformance: { name: string; compliance: number; inspections: number }[]
@@ -253,4 +255,53 @@ export interface DashboardData {
   inspectorLeaderboard: { name: string; completed: number; avgScore: number }[]
   recentActivity: { id: string; action: string; entity: string; user: string; time: string }[]
   statusBreakdown: { status: string; count: number }[]
+}
+
+// Spec §6 — contract split derived from active installations (location × contractModel)
+export interface ContractSplit {
+  fol: number
+  rental: number
+  directPurchase: number
+  other: number
+  unitsFOL: number
+  unitsRental: number
+}
+
+// Spec §5 — customer (location) view with 360° operational context
+export interface ClientRow {
+  id: string
+  code: string
+  name: string
+  facilityType: string
+  city?: string
+  address?: string
+  status: string
+  supervisorName?: string
+  supervisorPhone?: string
+  contracts: { model: string; units: number }[]
+  equipmentUnits: number
+  dispenserTypes: number
+  inspections: number
+  lastInspection?: string
+  avgCompliance?: number
+  openDefects: number
+}
+
+// Spec §6 — contract (derived from active installations grouped by location × model)
+export interface ContractRow {
+  id: string
+  code: string
+  clientName: string
+  clientCode: string
+  city?: string
+  facilityType: string
+  model: string
+  units: number
+  items: { dispenserCode: string; dispenserName: string; category: string; quantity: number }[]
+  startDate?: string
+  latestInstall?: string
+  status: "ACTIVE" | "EXPIRING" | "NO_DATES"
+  conditions: { good: number; fair: number; poor: number; critical: number }
+  ownership: string
+  maintenanceResponsibility: string
 }

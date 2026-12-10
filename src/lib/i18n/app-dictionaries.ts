@@ -24,6 +24,8 @@ import { auditDict } from "@/lib/i18n/dictionaries/audit"
 import { settingsDict } from "@/lib/i18n/dictionaries/settings"
 import { notificationsDict } from "@/lib/i18n/dictionaries/notifications"
 import { messagesDict } from "@/lib/i18n/dictionaries/messages"
+import { clientsDict } from "@/lib/i18n/dictionaries/clients"
+import { contractsDict } from "@/lib/i18n/dictionaries/contracts"
 
 export const ptDictionary: Record<string, string> = {
   ...commonDict,
@@ -46,4 +48,6 @@ export const ptDictionary: Record<string, string> = {
   ...settingsDict,
   ...notificationsDict,
   ...messagesDict,
+  ...clientsDict,
+  ...contractsDict,
 }

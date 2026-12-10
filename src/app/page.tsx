@@ -4,6 +4,8 @@ import { Suspense, type ReactNode } from "react"
 import { AppShell } from "@/components/app-shell"
 import { useNav } from "@/lib/nav-store"
 import { DashboardModule } from "@/components/modules/dashboard"
+import { ClientsModule } from "@/components/modules/clients"
+import { ContractsModule } from "@/components/modules/contracts"
 import { InspectionsModule } from "@/components/modules/inspections"
 import { EquipmentModule } from "@/components/modules/equipment"
 import { DispensersModule } from "@/components/modules/dispensers"
@@ -35,6 +37,8 @@ import type { ViewKey } from "@/lib/types"
  */
 const MODULE_VIEWS: Partial<Record<ViewKey, ReactNode>> = {
   dashboard: <DashboardModule />,
+  clients: <ClientsModule />,
+  contracts: <ContractsModule />,
   inspections: <InspectionsModule />,
   equipment: <EquipmentModule />,
   dispensers: <DispensersModule />,
