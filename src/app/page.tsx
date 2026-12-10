@@ -1,6 +1,7 @@
 "use client"
 
-import { Suspense, type ReactNode } from "react"
+import { Component, Suspense, type ReactNode } from "react"
+import { AlertTriangle } from "lucide-react"
 import { AppShell } from "@/components/app-shell"
 import { useNav } from "@/lib/nav-store"
 import { DashboardModule } from "@/components/modules/dashboard"
@@ -80,6 +81,32 @@ function ViewFallback() {
   )
 }
 
+/**
+ * Guard against the "blank page" symptom: if any module throws during
+ * render, show a recoverable error card instead of an empty content area.
+ */
+class ViewErrorBoundary extends Component<
+  { children: ReactNode },
+  { error: Error | null }
+> {
+  state = { error: null as Error | null }
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <EmptyState
+          title="Não foi possível mostrar esta secção"
+          description="Ocorreu um erro inesperado. Volte ao Painel e tente novamente — o seu trabalho guardado está seguro."
+          icon={AlertTriangle}
+        />
+      )
+    }
+    return this.props.children
+  }
+}
+
 export default function Home() {
   const view = useNav((s) => s.view)
 
@@ -88,12 +115,14 @@ export default function Home() {
       <div className="flex-1 flex flex-col">
         <div className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">
           <Suspense fallback={<ViewFallback />}>
-            {MODULE_VIEWS[view] ?? (
-              <EmptyState
-                title="Secção indisponível"
-                description="Esta vista não existe nesta versão. Recarregue a página (F5) para voltar ao painel."
-              />
-            )}
+            <ViewErrorBoundary>
+              {MODULE_VIEWS[view] ?? (
+                <EmptyState
+                  title="Secção indisponível"
+                  description="Esta vista não existe nesta versão. Recarregue a página (F5) para voltar ao painel."
+                />
+              )}
+            </ViewErrorBoundary>
           </Suspense>
         </div>
         <Footer />
