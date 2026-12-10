@@ -1,0 +1,631 @@
+// Hygiene Management System — Complete RBAC Inspection Platform
+generator client {
+  provider      = "prisma-client-js"
+  // rhel-openssl-3.0.x: the Amazon Linux runtime used by Netlify functions
+  // (build image differs from runtime, so ship both engines).
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// USERS & AUTH — 4 roles
+// ============================================================
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      String   @default("INSPECTOR") // ADMIN | CEO | SUPERVISOR | INSPECTOR
+  phone     String?
+  active    Boolean  @default(true)
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  inspectionsCreated   Inspection[]   @relation("InspectionCreator")
+  inspectionsAssigned  Inspection[]   @relation("InspectionInspector")
+  capasAssigned        CAPA[]         @relation("CapaAssignee")
+  capasClosed          CAPA[]         @relation("CapaClosedBy")
+  notifications        Notification[]
+  messagesSent         Message[]      @relation("MessageSender")
+  messagesReceived     Message[]      @relation("MessageRecipient")
+  announcements        Announcement[]
+  auditLogs            AuditLog[]
+  inspectionHistory    InspectionHistory[]
+  locationsSupervised  Location[]     @relation("LocationSupervisor")
+  recommendationsAssigned Recommendation[] @relation("RecommendationAssignee")
+  recommendationsApproved  Recommendation[] @relation("RecommendationApprover")
+  maintenancePerformed     MaintenanceRecord[] @relation("MaintenancePerformer")
+}
+
+// ============================================================
+// LOCATIONS & FACILITIES
+// ============================================================
+model Location {
+  id            String   @id @default(cuid())
+  name          String
+  code          String   @unique
+  address       String?
+  city          String?
+  gpsLat        Float?
+  gpsLng        Float?
+  facilityType  String   @default("OTHER") // HOTEL | RESTAURANT | HOSPITAL | OFFICE | FACTORY | KITCHEN | OTHER
+  supervisorId  String?
+  status        String   @default("ACTIVE") // ACTIVE | INACTIVE
+  createdAt     DateTime @default(now())
+
+  supervisor     User?        @relation("LocationSupervisor", fields: [supervisorId], references: [id])
+  inspections    Inspection[]
+  capas          CAPA[]
+  defects        Defect[]
+  alerts         Alert[]
+  equipment      InstalledEquipment[]
+  consumption    MonthlyConsumption[]
+  contracts      Contract[]
+  recommendations Recommendation[]
+}
+
+// ============================================================
+// HYGIENE CATEGORIES & TEMPLATES
+// ============================================================
+model HygieneCategory {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  items       TemplateItem[]
+  capas       CAPA[]
+  defects     Defect[]
+}
+
+model InspectionTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items       TemplateItem[]
+  inspections Inspection[]
+}
+
+model TemplateItem {
+  id             String   @id @default(cuid())
+  templateId     String
+  categoryId     String
+  question       String
+  description    String?
+  scoringMethod  String   @default("COMPLIANCE") // COMPLIANCE | SCORE | YES_NO
+  weight         Float    @default(1.0)
+  mandatory      Boolean  @default(true)
+  photoRequired  Boolean  @default(false)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  template   InspectionTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  category   HygieneCategory    @relation(fields: [categoryId], references: [id])
+  responses  InspectionItem[]
+}
+
+// ============================================================
+// INSPECTIONS — Core entity with full workflow
+// ============================================================
+model Inspection {
+  id               String    @id @default(cuid())
+  templateId       String
+  locationId       String
+  inspectorId      String?
+  createdById      String
+  title            String
+  scheduledDate    DateTime
+  completedDate    DateTime?
+  status           String    @default("PENDING") // PENDING | ASSIGNED | ACCEPTED | DECLINED | IN_PROGRESS | DRAFT | SUBMITTED | UNDER_REVIEW | RETURNED | APPROVED | CLOSED
+  declineReason    String?
+  reviewComments   String?
+  correctionNotes  String?
+  acceptedAt       DateTime?
+  startedAt        DateTime?
+  inspectorComments String?  // §12 — general comments for the whole inspection
+  lastLat          Float?
+  lastLng          Float?
+  lastLocationAt   DateTime?
+  overallScore     Float?
+  compliancePercent Float?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  template    InspectionTemplate  @relation(fields: [templateId], references: [id])
+  location    Location            @relation(fields: [locationId], references: [id])
+  inspector   User?               @relation("InspectionInspector", fields: [inspectorId], references: [id])
+  recommendations Recommendation[]
+  createdBy   User                @relation("InspectionCreator", fields: [createdById], references: [id])
+  items       InspectionItem[]
+  history     InspectionHistory[]
+  photos      InspectionPhoto[]
+  capas       CAPA[]
+  defects     Defect[]
+  alerts      Alert[]
+  equipmentInspections   EquipmentInspection[]
+  consumableInspections  ConsumableInspection[]
+  observations           InspectionObservation[]
+
+  @@index([inspectorId])
+  @@index([locationId])
+  @@index([status])
+}
+
+model InspectionItem {
+  id                    String   @id @default(cuid())
+  inspectionId          String
+  templateItemId        String
+  response              String? // COMPLIANT | PARTIALLY_COMPLIANT | NON_COMPLIANT | NOT_APPLICABLE
+  score                 Float?
+  comments              String?
+  correctiveRecommendation String?
+  severity              String? // CRITICAL | HIGH | MEDIUM | LOW
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  inspection     Inspection   @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  templateItem   TemplateItem @relation(fields: [templateItemId], references: [id])
+  photos         InspectionPhoto[]
+}
+
+model InspectionPhoto {
+  id            String   @id @default(cuid())
+  inspectionId  String
+  itemId        String?
+  equipmentInspectionId   String?
+  consumableInspectionId  String?
+  observationId           String?
+  imageUrl      String
+  caption       String?
+  type          String   @default("GENERAL") // BEFORE | AFTER | GENERAL | EVIDENCE
+  isInternal    Boolean  @default(false) // internal photos excluded from client reports
+  createdAt     DateTime @default(now())
+
+  inspection          Inspection            @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  item                InspectionItem?       @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  equipmentInspection EquipmentInspection?  @relation(fields: [equipmentInspectionId], references: [id], onDelete: Cascade)
+  consumableInspection ConsumableInspection? @relation(fields: [consumableInspectionId], references: [id], onDelete: Cascade)
+  observation         InspectionObservation? @relation(fields: [observationId], references: [id], onDelete: Cascade)
+}
+
+model InspectionHistory {
+  id            String   @id @default(cuid())
+  inspectionId  String
+  fromStatus    String?
+  toStatus      String
+  userId        String?
+  comments      String?
+  timestamp     DateTime @default(now())
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  user       User?      @relation(fields: [userId], references: [id])
+}
+
+// ============================================================
+// CAPA — Corrective and Preventive Actions
+// ============================================================
+model CAPA {
+  id                 String    @id @default(cuid())
+  inspectionId       String?
+  locationId         String?
+  categoryId         String?
+  title              String
+  description        String
+  severity           String    @default("MEDIUM") // CRITICAL | HIGH | MEDIUM | LOW
+  correctiveAction   String?
+  assignedToId       String?
+  targetDate         DateTime?
+  status             String    @default("OPEN") // OPEN | ASSIGNED | IN_PROGRESS | SUBMITTED_FOR_VERIFICATION | CLOSED | CANCELLED | OVERDUE
+  verificationComments String?
+  closedById         String?
+  closureDate        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  inspection   Inspection? @relation(fields: [inspectionId], references: [id])
+  location     Location?   @relation(fields: [locationId], references: [id])
+  category     HygieneCategory? @relation(fields: [categoryId], references: [id])
+  assignedTo   User?       @relation("CapaAssignee", fields: [assignedToId], references: [id])
+  closedBy     User?       @relation("CapaClosedBy", fields: [closedById], references: [id])
+  evidence     CapaEvidence[]
+
+  @@index([assignedToId])
+  @@index([status])
+}
+
+model CapaEvidence {
+  id        String   @id @default(cuid())
+  capaId    String
+  imageUrl  String
+  caption   String?
+  uploadedById String?
+  createdAt DateTime @default(now())
+
+  capa CAPA @relation(fields: [capaId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// DEFECTS / NON-COMPLIANCE
+// ============================================================
+model Defect {
+  id                 String    @id @default(cuid())
+  inspectionId       String?
+  locationId         String?
+  categoryId         String?
+  title              String
+  description        String
+  severity           String    @default("MEDIUM") // CRITICAL | HIGH | MEDIUM | LOW
+  responsiblePerson  String?
+  resolutionDeadline DateTime?
+  status             String    @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED | ESCALATED
+  resolvedAt         DateTime?
+  resolutionNotes    String?
+  createdAt          DateTime  @default(now())
+
+  inspection Inspection? @relation(fields: [inspectionId], references: [id])
+  location   Location?   @relation(fields: [locationId], references: [id])
+  category   HygieneCategory? @relation(fields: [categoryId], references: [id])
+
+  @@index([status])
+  @@index([severity])
+}
+
+// ============================================================
+// ALERTS
+// ============================================================
+model Alert {
+  id           String    @id @default(cuid())
+  type         String    // CRITICAL_VIOLATION | LOW_SCORE | REPEATED_NON_COMPLIANCE | OVERDUE_CAPA | MISSED_INSPECTION | DECLINING_COMPLIANCE
+  severity     String    @default("HIGH") // CRITICAL | HIGH | MEDIUM | LOW
+  inspectionId String?
+  locationId   String?
+  title        String
+  message      String
+  status       String    @default("OPEN") // OPEN | RESOLVED
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  inspection Inspection? @relation(fields: [inspectionId], references: [id])
+  location   Location?   @relation(fields: [locationId], references: [id])
+
+  @@index([status])
+}
+
+// ============================================================
+// NOTIFICATIONS & MESSAGES
+// ============================================================
+model Notification {
+  id         String   @id @default(cuid())
+  userId     String
+  type       String   // INSPECTION_ASSIGNED | TASK_ACCEPTED | INSPECTION_SUBMITTED | INSPECTION_APPROVED | INSPECTION_RETURNED | CAPA_ASSIGNED | ALERT | ANNOUNCEMENT | MESSAGE
+  title      String
+  message    String
+  read       Boolean  @default(false)
+  relatedId  String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
+
+model Message {
+  id          String   @id @default(cuid())
+  fromUserId  String
+  toUserId    String
+  subject     String
+  body        String
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  sender   User @relation("MessageSender", fields: [fromUserId], references: [id])
+  recipient User @relation("MessageRecipient", fields: [toUserId], references: [id])
+
+  @@index([toUserId, read])
+}
+
+model Announcement {
+  id         String   @id @default(cuid())
+  createdById String
+  title      String
+  body       String
+  audience   String   @default("ALL") // ALL | ADMIN | CEO | SUPERVISOR | INSPECTOR
+  createdAt  DateTime @default(now())
+
+  createdBy User @relation(fields: [createdById], references: [id])
+}
+
+// ============================================================
+// AUDIT LOG — append-only
+// ============================================================
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  userRole   String?
+  action     String   // CREATE | UPDATE | DELETE | STATUS_CHANGE | APPROVE | RETURN | ASSIGN | LOGIN | EXPORT
+  entityType String   // Inspection | CAPA | Defect | User | Template | Location | etc.
+  entityId   String?
+  before     String?
+  after      String?
+  reason     String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// ============================================================
+// SYSTEM SETTINGS
+// ============================================================
+model SystemSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================================
+// DISPENSER CATALOG — standardized equipment types (D01-D27)
+// ============================================================
+model Dispenser {
+  id              String   @id @default(cuid())
+  code            String   @unique // D01, D02, ... D27
+  name            String
+  category        String   // Aromatizador, Sabonete, Sanitário, Secagem, etc.
+  activationType  String   // Automático, Manual, Sensor, Elétrico, Spray, etc.
+  createdAt       DateTime @default(now())
+
+  consumables     DispenserConsumable[]
+  installations   InstalledEquipment[]
+}
+
+// ============================================================
+// CONSUMABLE CATALOG — standardized refill/supply types (C01-C19)
+// ============================================================
+model Consumable {
+  id              String   @id @default(cuid())
+  code            String   @unique // C01, C02, ... C19
+  name            String
+  category        String   // Aromatizador, Sabonete, Papel, Toalhas, etc.
+  createdAt       DateTime @default(now())
+
+  dispensers      DispenserConsumable[]
+  consumption     MonthlyConsumption[]
+  consumableInspections ConsumableInspection[]
+}
+
+// ============================================================
+// DISPENSER-CONSUMABLE COMPATIBILITY MATRIX
+// Which consumables work with which dispensers
+// ============================================================
+model DispenserConsumable {
+  id            String   @id @default(cuid())
+  dispenserId   String
+  consumableId  String
+
+  dispenser     Dispenser  @relation(fields: [dispenserId], references: [id], onDelete: Cascade)
+  consumable    Consumable @relation(fields: [consumableId], references: [id], onDelete: Cascade)
+
+  @@unique([dispenserId, consumableId])
+}
+
+// ============================================================
+// INSTALLED EQUIPMENT — field instances at customer locations
+// ============================================================
+model InstalledEquipment {
+  id            String    @id @default(cuid())
+  dispenserId   String
+  locationId    String
+  quantity      Int       @default(1)
+  notes         String?
+  serialNumber  String?
+  ownership     String    @default("NENCHEM_OWNED") // NENCHEM_OWNED | CLIENT_OWNED | THIRD_PARTY_OWNED
+  contractModel String    @default("RENTAL")        // RENTAL | FOL | DIRECT_PURCHASE | OTHER
+  contractId    String?
+  condition     String    @default("GOOD")          // EXCELLENT | GOOD | FAIR | POOR | CRITICAL
+  status        String    @default("ACTIVE")        // ACTIVE | UNDER_MAINTENANCE | REPLACED | REMOVED
+  installationDate DateTime?
+  maintenanceResponsibility String @default("NENCHEM")   // NENCHEM | CLIENT | THIRD_PARTY
+  replacementResponsibility String @default("NENCHEM")   // NENCHEM | CLIENT | THIRD_PARTY
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  dispenser     Dispenser @relation(fields: [dispenserId], references: [id])
+  location      Location  @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  consumption   MonthlyConsumption[]
+  recommendations Recommendation[]
+  contracts       Contract[]
+  equipmentInspections EquipmentInspection[]
+}
+
+// ============================================================
+// MONTHLY CONSUMPTION — Jan-Dez tracking per location/equipment
+// ============================================================
+model MonthlyConsumption {
+  id              String   @id @default(cuid())
+  installedEquipmentId String
+  consumableId    String?
+  locationId      String?
+  year            Int      @default(2025)
+  jan             Int      @default(0)
+  feb             Int      @default(0)
+  mar             Int      @default(0)
+  apr             Int      @default(0)
+  may             Int      @default(0)
+  jun             Int      @default(0)
+  jul             Int      @default(0)
+  aug             Int      @default(0)
+  sep             Int      @default(0)
+  oct             Int      @default(0)
+  nov             Int      @default(0)
+  dec             Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  installedEquipment InstalledEquipment? @relation(fields: [installedEquipmentId], references: [id], onDelete: Cascade)
+  consumable         Consumable?         @relation(fields: [consumableId], references: [id])
+  location           Location?           @relation(fields: [locationId], references: [id])
+
+  @@index([locationId, year])
+}
+
+// ============================================================
+// CONTRACTS & OWNERSHIP (rental / FOL / direct purchase)
+// ============================================================
+model Contract {
+  id           String    @id @default(cuid())
+  locationId   String
+  code         String    @unique
+  name         String
+  model        String    @default("RENTAL") // RENTAL | FOL | DIRECT_PURCHASE | OTHER
+  startDate    DateTime?
+  endDate      DateTime?
+  monthlyValue Float?
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  location  Location             @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  equipment InstalledEquipment[]
+}
+
+// ============================================================
+// INSPECTION RECOMMENDATIONS (engine output, approval workflow)
+// ============================================================
+model Recommendation {
+  id                 String    @id @default(cuid())
+  inspectionId       String?
+  locationId         String
+  installedEquipmentId String?
+  dispenserId        String?
+  consumableId       String?
+  kind               String    // NO_ACTION | MONITOR | MAINTENANCE | REPLACEMENT_RECOMMENDED | IMMEDIATE_REPLACEMENT | CONSUMABLE_REPLENISHMENT
+  reason             String
+  score              Float?
+  priority           String    @default("MEDIUM") // LOW | MEDIUM | HIGH | CRITICAL
+  assignedToId       String?
+  status             String    @default("PROPOSED") // PROPOSED | APPROVED | REJECTED | SCHEDULED | IN_PROGRESS | DONE
+  approvedById       String?
+  scheduledDate      DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  inspection  Inspection?         @relation(fields: [inspectionId], references: [id])
+  location    Location            @relation(fields: [locationId], references: [id])
+  equipment   InstalledEquipment? @relation(fields: [installedEquipmentId], references: [id])
+  assignedTo  User?               @relation("RecommendationAssignee", fields: [assignedToId], references: [id])
+  approvedBy  User?               @relation("RecommendationApprover", fields: [approvedById], references: [id])
+
+  @@index([locationId])
+  @@index([status])
+}
+
+// ============================================================
+// MAINTENANCE RECORDS (interventions against recommendations)
+// ============================================================
+model MaintenanceRecord {
+  id               String   @id @default(cuid())
+  equipmentId      String?
+  recommendationId String?
+  kind             String   // PREVENTIVE | CORRECTIVE | REPLACEMENT | REPLENISHMENT
+  performedById    String?
+  performedAt      DateTime @default(now())
+  notes            String?
+  cost             Float?
+
+  performedBy User? @relation("MaintenancePerformer", fields: [performedById], references: [id])
+}
+
+
+// ============================================================
+// Inspector field-execution records (spec §9-§12)
+// ============================================================
+
+model EquipmentInspection {
+  id                   String   @id @default(cuid())
+  inspectionId         String
+  installedEquipmentId String
+  // §9.1 exact physical location confirmed by the inspector
+  exactLocation        String?
+  // §9.2 physical assessment criteria
+  physicalCondition    String?  // GOOD | FAIR | POOR | DAMAGED
+  functionality        String?  // FUNCTIONAL | PARTIALLY_FUNCTIONAL | NOT_FUNCTIONAL
+  installationCondition String? // GOOD | NEEDS_ATTENTION | POOR
+  cleanliness          String?  // CLEAN | NEEDS_CLEANING | DIRTY
+  batteryLevel         String?  // GOOD | LOW | NOT_APPLICABLE
+  dispensingMechanism  String?  // WORKING | PARTIALLY_WORKING | NOT_WORKING | NOT_APPLICABLE
+  // §9.3 overall evaluation
+  overallCondition     String?  // GOOD | FAIR | POOR | DAMAGED | NOT_OPERATIONAL | NEEDS_REPLACEMENT
+  maintenanceRequired  Boolean?
+  replacementRequired  Boolean?
+  recommendedAction    String?  // NO_ACTION_REQUIRED | CLEANING | MINOR_MAINTENANCE | TECHNICAL_MAINTENANCE | REPAIR | REPLACEMENT | FURTHER_ASSESSMENT
+  // §9.4 problem description (conditionally mandatory)
+  problemDescription   String?
+  status               String   @default("PENDING") // PENDING | COMPLETED
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  inspection         Inspection          @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  installedEquipment InstalledEquipment @relation(fields: [installedEquipmentId], references: [id])
+  photos             InspectionPhoto[]
+
+  @@unique([inspectionId, installedEquipmentId])
+  @@index([inspectionId])
+  @@index([installedEquipmentId])
+}
+
+model ConsumableInspection {
+  id            String  @id @default(cuid())
+  inspectionId  String
+  consumableId  String
+  // §10.2 — NOT_INSPECTED, OUT_OF_STOCK and quantity 0 are distinct states
+  availability  String  @default("NOT_INSPECTED") // AVAILABLE | OUT_OF_STOCK | NOT_INSPECTED
+  quantityFound Float?
+  condition     String? // GOOD | FAIR | POOR | DAMAGED | NOT_APPLICABLE
+  observations  String?
+  status        String  @default("PENDING") // PENDING | COMPLETED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  consumable Consumable @relation(fields: [consumableId], references: [id])
+  photos     InspectionPhoto[]
+
+  @@unique([inspectionId, consumableId])
+  @@index([inspectionId])
+  @@index([consumableId])
+}
+
+model InspectionObservation {
+  id            String   @id @default(cuid())
+  inspectionId  String
+  // §11 — MISSING_EQUIPMENT | ADDITIONAL_EQUIPMENT | UNREGISTERED_EQUIPMENT |
+  //       MISSING_CONSUMABLE | ADDITIONAL_CONSUMABLE | UNREGISTERED_PRODUCT | LOCATION_ISSUE | OTHER
+  type          String
+  description   String
+  quantityFound Float?
+  exactLocation String?
+  relatedRef    String?  // asset code / product code when known
+  createdAt     DateTime @default(now())
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  photos     InspectionPhoto[]
+
+  @@index([inspectionId])
+}

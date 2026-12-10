@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "export DATABASE_URL='file:./db/custom.db' && npx prisma db push --skip-generate --accept-data-loss && npx prisma generate && npx tsx prisma/seed.ts && npx next build"
+  "buildCommand": "if echo \"${DATABASE_URL:-}\" | grep -qE '^postgres'; then node scripts/prepare-postgres-schema.mjs && npx prisma db push --schema prisma/schema.postgres.prisma --skip-generate --accept-data-loss && npx prisma generate --schema prisma/schema.postgres.prisma && npx tsx prisma/seed.ts && npx next build; else export DATABASE_URL='file:./db/custom.db' && npx prisma db push --skip-generate --accept-data-loss && npx prisma generate && npx tsx prisma/seed.ts && npx next build; fi"
 }
